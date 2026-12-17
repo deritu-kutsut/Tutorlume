@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "1.0",
+  "id": "first-timeline",
+  "version": "1.0.0",
+  "title": "Add your first character and move it",
+  "description": "Add a character to the timeline, select it and set its X position. Mine-imator flavour of first-object.",
+  "steps": [
+    {
+      "id": "add-character", "title": "Add a character named Steve",
+      "description": "Use the Timeline's add button, choose Character and name it Steve.",
+      "highlight": "editor.hierarchy",
+      "goal": { "type": "object-exists", "object": { "name": "Steve", "objectType": "character" } },
+      "show": [ { "action": "editor.open_panel", "args": { "panel": "timeline" } } ],
+      "doIt": [ { "action": "editor.create_object", "args": { "name": "Steve", "objectType": "character" } } ]
+    },
+    {
+      "id": "select-character", "title": "Select Steve",
+      "description": "Click Steve in the Timeline so the Properties panel shows it.",
+      "goal": { "type": "selection-matches", "object": { "name": "Steve" } },
+      "doIt": [ { "action": "editor.select_object", "args": { "object": { "name": "Steve" } } } ]
+    },
+    {
+      "id": "move-character", "title": "Set Position X to 5",
+      "description": "In Properties, type 5 in Position X.",
+      "highlight": "editor.inspector",
+      "goal": { "type": "property-equals", "object": { "name": "Steve" }, "property": "position.x", "value": 5 },
+      "doIt": [ { "action": "editor.set_property", "args": { "object": { "name": "Steve" }, "property": "position.x", "value": 5 } } ]
+    },
+    { "id": "finish", "title": "Done!", "description": "Press Confirm to finish.", "goal": { "type": "manual" } }
+  ]
+}
