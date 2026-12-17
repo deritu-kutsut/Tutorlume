@@ -1,0 +1,38 @@
+{
+  "name": "do-it-for-me-matches-manual",
+  "description": "Do it for me goes through the same detection as manual work.",
+  "tutorialFile": "../../examples/first-object.tutorial.json",
+  "sim": {
+    "objects": []
+  },
+  "steps": [
+    {
+      "op": "start",
+      "expect": {
+        "step": "create-object"
+      }
+    },
+    {
+      "op": "do_it",
+      "expect": {
+        "outcome": "executed",
+        "step": "select-object"
+      }
+    },
+    {
+      "op": "do_it",
+      "expect": {
+        "outcome": "executed",
+        "step": "add-component"
+      }
+    },
+    {
+      "op": "do_it",
+      "expect": {
+        "outcome": "executed",
+        "step": "set-mass",
+        "stepState": "waiting_for_detection"
+      }
+    }
+  ]
+}

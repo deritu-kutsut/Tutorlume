@@ -1,0 +1,42 @@
+{
+  "name": "endless-loop-is-stopped",
+  "description": "A branch that loops forever ends in the failed state instead of hanging.",
+  "tutorial": {
+    "schemaVersion": "1.0",
+    "id": "loop",
+    "title": "Loop",
+    "steps": [
+      {
+        "id": "again",
+        "title": "Again",
+        "goal": {
+          "type": "not",
+          "condition": {
+            "type": "object-exists",
+            "object": {
+              "name": "Never"
+            }
+          }
+        },
+        "next": "again"
+      }
+    ]
+  },
+  "sim": {
+    "objects": []
+  },
+  "steps": [
+    {
+      "op": "start",
+      "expect": {
+        "session": "failed",
+        "diagnostics": [
+          "runtime.transition_limit"
+        ],
+        "commands": [
+          "tutorial_failed"
+        ]
+      }
+    }
+  ]
+}

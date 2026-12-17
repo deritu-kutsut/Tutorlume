@@ -1,0 +1,54 @@
+{
+  "name": "capability-fallback-manual",
+  "description": "A step that needs a missing capability falls back to manual confirmation.",
+  "tutorialFile": "../../examples/first-object.tutorial.json",
+  "sim": {
+    "capabilities": {
+      "selection.read": "unsupported"
+    },
+    "objects": [
+      {
+        "name": "Player",
+        "type": "GameObject"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "op": "start",
+      "expect": {
+        "step": "select-object",
+        "manualFallback": true,
+        "diagnostics": [
+          "runtime.capability_missing"
+        ],
+        "commands": [
+          "step_shown",
+          "notice"
+        ]
+      }
+    },
+    {
+      "op": "tick",
+      "expect": {
+        "step": "select-object",
+        "manualFallback": true
+      }
+    },
+    {
+      "op": "sim.select",
+      "name": "Player",
+      "expect": {
+        "step": "select-object",
+        "stepState": "waiting_for_detection"
+      }
+    },
+    {
+      "op": "step_confirm",
+      "expect": {
+        "step": "add-component",
+        "manualFallback": false
+      }
+    }
+  ]
+}

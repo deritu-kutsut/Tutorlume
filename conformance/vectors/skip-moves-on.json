@@ -1,0 +1,22 @@
+{
+  "name": "skip-moves-on",
+  "description": "Skipping marks the step skipped and continues in order.",
+  "tutorialFile": "../../examples/first-object.tutorial.json",
+  "sim": {
+    "objects": []
+  },
+  "steps": [
+    {
+      "op": "start"
+    },
+    {
+      "op": "skip",
+      "expect": {
+        "step": "select-object",
+        "steps": {
+          "create-object": "skipped"
+        }
+      }
+    }
+  ]
+}

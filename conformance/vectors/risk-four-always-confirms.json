@@ -1,0 +1,50 @@
+{
+  "name": "risk-four-always-confirms",
+  "description": "Risk 4 actions need confirmation even when the policy allows everything automatic.",
+  "tutorial": {
+    "schemaVersion": "1.0",
+    "id": "risk4",
+    "title": "Risk four",
+    "steps": [
+      {
+        "id": "import",
+        "title": "Import",
+        "goal": {
+          "type": "manual"
+        },
+        "doIt": [
+          {
+            "action": "editor.import_asset",
+            "args": {
+              "path": "Assets/a.png"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "policy": {
+    "autoMaxRisk": 4
+  },
+  "sim": {
+    "objects": []
+  },
+  "steps": [
+    {
+      "op": "start"
+    },
+    {
+      "op": "do_it",
+      "expect": {
+        "outcome": "needs_confirmation"
+      }
+    },
+    {
+      "op": "confirm_action",
+      "accept": true,
+      "expect": {
+        "outcome": "executed"
+      }
+    }
+  ]
+}

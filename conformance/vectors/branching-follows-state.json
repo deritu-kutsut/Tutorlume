@@ -1,0 +1,85 @@
+{
+  "name": "branching-follows-state",
+  "description": "The first matching branch wins; the unconditional branch is the default.",
+  "tutorial": {
+    "schemaVersion": "1.0",
+    "id": "branching",
+    "title": "Branching",
+    "steps": [
+      {
+        "id": "choose",
+        "title": "Pick",
+        "goal": {
+          "type": "any",
+          "conditions": [
+            {
+              "type": "object-exists",
+              "object": {
+                "name": "Hero"
+              }
+            },
+            {
+              "type": "object-exists",
+              "object": {
+                "name": "Villain"
+              }
+            }
+          ]
+        },
+        "next": [
+          {
+            "when": {
+              "type": "object-exists",
+              "object": {
+                "name": "Hero"
+              }
+            },
+            "goto": "hero-path"
+          },
+          {
+            "goto": "villain-path"
+          }
+        ]
+      },
+      {
+        "id": "hero-path",
+        "title": "Hero",
+        "goal": {
+          "type": "manual"
+        },
+        "next": "$end"
+      },
+      {
+        "id": "villain-path",
+        "title": "Villain",
+        "goal": {
+          "type": "manual"
+        }
+      }
+    ]
+  },
+  "sim": {
+    "objects": []
+  },
+  "steps": [
+    {
+      "op": "start",
+      "expect": {
+        "step": "choose"
+      }
+    },
+    {
+      "op": "sim.create",
+      "name": "Hero",
+      "expect": {
+        "step": "hero-path"
+      }
+    },
+    {
+      "op": "step_confirm",
+      "expect": {
+        "session": "completed"
+      }
+    }
+  ]
+}

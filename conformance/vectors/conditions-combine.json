@@ -1,0 +1,81 @@
+{
+  "name": "conditions-combine",
+  "description": "all, any and not combine; action-succeeded and event-received use step history.",
+  "tutorial": {
+    "schemaVersion": "1.0",
+    "id": "combine",
+    "title": "Combine",
+    "steps": [
+      {
+        "id": "a",
+        "title": "A",
+        "goal": {
+          "type": "all",
+          "conditions": [
+            {
+              "type": "event-received",
+              "event": "custom.ping"
+            },
+            {
+              "type": "not",
+              "condition": {
+                "type": "object-exists",
+                "object": {
+                  "name": "Ghost"
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "b",
+        "title": "B",
+        "goal": {
+          "type": "action-succeeded",
+          "action": "editor.create_folder"
+        },
+        "doIt": [
+          {
+            "action": "editor.create_folder",
+            "args": {
+              "path": "Assets/Prefabs"
+            }
+          }
+        ]
+      },
+      {
+        "id": "c",
+        "title": "C",
+        "goal": {
+          "type": "manual"
+        }
+      }
+    ]
+  },
+  "sim": {
+    "objects": []
+  },
+  "steps": [
+    {
+      "op": "start",
+      "expect": {
+        "step": "a"
+      }
+    },
+    {
+      "op": "event",
+      "type": "custom.ping",
+      "expect": {
+        "step": "b"
+      }
+    },
+    {
+      "op": "do_it",
+      "expect": {
+        "outcome": "executed",
+        "step": "c"
+      }
+    }
+  ]
+}

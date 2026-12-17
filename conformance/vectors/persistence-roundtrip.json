@@ -1,0 +1,44 @@
+{
+  "name": "persistence-roundtrip",
+  "description": "Saved progress restores to the same step and re-checks the real editor state.",
+  "tutorialFile": "../../examples/first-object.tutorial.json",
+  "sim": {
+    "objects": [
+      {
+        "name": "Player",
+        "type": "GameObject"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "op": "start"
+    },
+    {
+      "op": "sim.select",
+      "name": "Player",
+      "expect": {
+        "step": "add-component"
+      }
+    },
+    {
+      "op": "save_restore",
+      "expect": {
+        "session": "running",
+        "step": "add-component",
+        "steps": {
+          "create-object": "completed",
+          "select-object": "completed"
+        }
+      }
+    },
+    {
+      "op": "sim.add_component",
+      "name": "Player",
+      "component": "Rigidbody",
+      "expect": {
+        "step": "set-mass"
+      }
+    }
+  ]
+}

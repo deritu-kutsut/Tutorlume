@@ -1,0 +1,46 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build --config Release
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
+
+  schema:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install jsonschema
+      - name: Validate example and vector tutorials against the schema
+        run: |
+          python - <<'PY'
+          import json, glob, jsonschema
+          schema = json.load(open("schemas/tutorial.schema.json"))
+          jsonschema.Draft202012Validator.check_schema(schema)
+          docs = ["examples/first-object.tutorial.json"]
+          for path in glob.glob("conformance/vectors/*.json"):
+              v = json.load(open(path))
+              if "tutorial" in v:
+                  docs.append((path, v["tutorial"]))
+          jsonschema.validate(json.load(open(docs[0])), schema)
+          for path, doc in docs[1:]:
+              jsonschema.validate(doc, schema)
+              print("valid:", path)
+          PY

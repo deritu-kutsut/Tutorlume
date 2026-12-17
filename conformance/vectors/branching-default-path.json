@@ -1,0 +1,82 @@
+{
+  "name": "branching-default-path",
+  "description": "With no matching condition the default branch is taken.",
+  "tutorial": {
+    "schemaVersion": "1.0",
+    "id": "branching",
+    "title": "Branching",
+    "steps": [
+      {
+        "id": "choose",
+        "title": "Pick",
+        "goal": {
+          "type": "any",
+          "conditions": [
+            {
+              "type": "object-exists",
+              "object": {
+                "name": "Hero"
+              }
+            },
+            {
+              "type": "object-exists",
+              "object": {
+                "name": "Villain"
+              }
+            }
+          ]
+        },
+        "next": [
+          {
+            "when": {
+              "type": "object-exists",
+              "object": {
+                "name": "Hero"
+              }
+            },
+            "goto": "hero-path"
+          },
+          {
+            "goto": "villain-path"
+          }
+        ]
+      },
+      {
+        "id": "hero-path",
+        "title": "Hero",
+        "goal": {
+          "type": "manual"
+        },
+        "next": "$end"
+      },
+      {
+        "id": "villain-path",
+        "title": "Villain",
+        "goal": {
+          "type": "manual"
+        }
+      }
+    ]
+  },
+  "sim": {
+    "objects": []
+  },
+  "steps": [
+    {
+      "op": "start"
+    },
+    {
+      "op": "sim.create",
+      "name": "Villain",
+      "expect": {
+        "step": "villain-path"
+      }
+    },
+    {
+      "op": "step_confirm",
+      "expect": {
+        "session": "completed"
+      }
+    }
+  ]
+}

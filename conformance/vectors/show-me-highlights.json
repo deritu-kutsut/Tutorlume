@@ -1,0 +1,28 @@
+{
+  "name": "show-me-highlights",
+  "description": "Show me runs the step's low risk actions or re-highlights the element.",
+  "tutorialFile": "../../examples/first-object.tutorial.json",
+  "sim": {
+    "objects": []
+  },
+  "steps": [
+    {
+      "op": "start"
+    },
+    {
+      "op": "show_me",
+      "expect": {
+        "outcome": "executed",
+        "focused": [
+          "editor.hierarchy"
+        ]
+      }
+    },
+    {
+      "op": "restart",
+      "expect": {
+        "step": "create-object"
+      }
+    }
+  ]
+}

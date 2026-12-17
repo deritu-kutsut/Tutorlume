@@ -1,0 +1,59 @@
+{
+  "name": "risk-needs-confirmation",
+  "description": "Risk 3 actions (modify a property) wait for the user; declining leaves the step untouched.",
+  "tutorialFile": "../../examples/first-object.tutorial.json",
+  "sim": {
+    "objects": [
+      {
+        "name": "Player",
+        "type": "GameObject",
+        "components": [
+          "Transform",
+          "Rigidbody"
+        ]
+      }
+    ],
+    "selection": "Player"
+  },
+  "steps": [
+    {
+      "op": "start",
+      "expect": {
+        "step": "set-mass"
+      }
+    },
+    {
+      "op": "do_it",
+      "expect": {
+        "outcome": "needs_confirmation",
+        "awaitingConfirmation": true,
+        "commands": [
+          "confirmation_needed"
+        ]
+      }
+    },
+    {
+      "op": "confirm_action",
+      "accept": false,
+      "expect": {
+        "outcome": "denied",
+        "step": "set-mass",
+        "awaitingConfirmation": false
+      }
+    },
+    {
+      "op": "do_it",
+      "expect": {
+        "outcome": "needs_confirmation"
+      }
+    },
+    {
+      "op": "confirm_action",
+      "accept": true,
+      "expect": {
+        "outcome": "executed",
+        "step": "finish"
+      }
+    }
+  ]
+}

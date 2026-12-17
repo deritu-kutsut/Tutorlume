@@ -1,0 +1,58 @@
+{
+  "name": "ambiguous-object-never-guessed",
+  "description": "Two matching objects never complete a step until an objectType disambiguates.",
+  "tutorial": {
+    "schemaVersion": "1.0",
+    "id": "ambiguous",
+    "title": "Ambiguous",
+    "steps": [
+      {
+        "id": "pick",
+        "title": "Pick",
+        "goal": {
+          "type": "selection-matches",
+          "object": {
+            "name": "Light"
+          }
+        }
+      },
+      {
+        "id": "after",
+        "title": "After",
+        "goal": {
+          "type": "manual"
+        }
+      }
+    ]
+  },
+  "sim": {
+    "objects": [
+      {
+        "name": "Light",
+        "type": "Directional"
+      },
+      {
+        "name": "Light",
+        "type": "Point"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "op": "start",
+      "expect": {
+        "step": "pick",
+        "diagnostics": [
+          "runtime.ambiguous_object"
+        ]
+      }
+    },
+    {
+      "op": "sim.select",
+      "name": "Light",
+      "expect": {
+        "step": "pick"
+      }
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "name": "selection-completes-step",
+  "description": "Selecting the object completes the waiting step and the next one becomes active.",
+  "tutorialFile": "../../examples/first-object.tutorial.json",
+  "sim": {
+    "objects": [
+      {
+        "name": "Player",
+        "type": "GameObject"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "op": "start",
+      "expect": {
+        "session": "running",
+        "step": "select-object",
+        "stepState": "waiting_for_detection",
+        "commands": [
+          "step_shown",
+          "highlight",
+          "step_shown",
+          "highlight"
+        ]
+      }
+    },
+    {
+      "op": "sim.select",
+      "name": "Player",
+      "expect": {
+        "step": "add-component",
+        "stepState": "waiting_for_detection",
+        "steps": {
+          "create-object": "completed",
+          "select-object": "completed"
+        }
+      }
+    }
+  ]
+}

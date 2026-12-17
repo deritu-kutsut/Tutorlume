@@ -1,0 +1,66 @@
+{
+  "name": "event-for-next-step-is-kept",
+  "description": "An event queued behind the one that completes a step is still seen by the next step.",
+  "tutorial": {
+    "schemaVersion": "1.0",
+    "id": "queue",
+    "title": "Queue",
+    "steps": [
+      {
+        "id": "make",
+        "title": "Make",
+        "goal": {
+          "type": "object-exists",
+          "object": {
+            "name": "Crate"
+          }
+        }
+      },
+      {
+        "id": "tune",
+        "title": "Tune",
+        "goal": {
+          "type": "property-changed",
+          "object": {
+            "name": "Crate"
+          },
+          "property": "mass"
+        }
+      },
+      {
+        "id": "end",
+        "title": "End",
+        "goal": {
+          "type": "manual"
+        }
+      }
+    ]
+  },
+  "sim": {
+    "objects": []
+  },
+  "steps": [
+    {
+      "op": "start"
+    },
+    {
+      "op": "sim.create",
+      "name": "Crate",
+      "hold": true
+    },
+    {
+      "op": "sim.set_property",
+      "name": "Crate",
+      "component": "Rigidbody",
+      "property": "mass",
+      "value": 3,
+      "hold": true
+    },
+    {
+      "op": "flush",
+      "expect": {
+        "step": "end"
+      }
+    }
+  ]
+}
