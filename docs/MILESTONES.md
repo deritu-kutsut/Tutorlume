@@ -11,6 +11,6 @@
 | M6 | Authoring tool: node editor + step editor (`authoring/`) | built, validator matches the core on 33 cases; live test against the simulator not done |
 | M7 | Unreal Engine host (Slate) | plugin built and tested on UE 5.8 (automation test); panel not viewed on screen |
 | M8 | Mine-imator bridge (experimental, no official plugin API) | protocol + client host (`hosts/mine-imator`), tested on a simulated bridge; no real bridge yet |
-| M9 | Localization and learner profiles | bridge protocol + client host, tested on a simulated bridge; no real bridge yet |
+| M9 | Localization and learner profiles | planned |
 
 Demo target for M3+M4: `examples/first-object.tutorial.json` runs unchanged in Unity and JasperEngine.
