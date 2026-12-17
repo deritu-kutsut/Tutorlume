@@ -7,7 +7,7 @@
 | M2 | Conformance vectors + simulated editor | done (14 vectors) |
 | M3 | Unity host: EditorWindow, adapter (C# over the C ABI), Windows x64 native plugin | done (9 EditMode tests green on 2021.3, 6000.0, 6000.5); macOS/Linux plugins and the window UI not yet checked by eye |
 | M4 | JasperEngine host (C++ module, same tutorial JSON as Unity) | planned |
-| M5 | Roblox Studio: Luau port of the core + plugin host, passing the vectors with Lune | planned |
+| M5 | Roblox Studio: Luau port of the core (`ports/luau`) passes all 14 vectors with Lune; Studio plugin host (dock widget) | port done, plugin host planned |
 | M6 | Authoring tool: node editor + step editor, live test against the simulator | planned |
 | M7 | Unreal Engine host (Slate) | planned |
 | M8 | Mine-imator bridge (experimental, no official plugin API) | planned |

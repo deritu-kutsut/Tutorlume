@@ -44,3 +44,16 @@ jobs:
               jsonschema.validate(doc, schema)
               print("valid:", path)
           PY
+
+  luau-port:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Lune
+        run: |
+          curl -sL https://github.com/lune-org/lune/releases/download/v0.11.2/lune-0.11.2-linux-x86_64.zip -o lune.zip
+          unzip -q lune.zip -d "$HOME/lune"
+          chmod +x "$HOME/lune/lune"
+          echo "$HOME/lune" >> "$GITHUB_PATH"
+      - name: Conformance vectors on the Luau port
+        run: lune run ports/luau/run_conformance
