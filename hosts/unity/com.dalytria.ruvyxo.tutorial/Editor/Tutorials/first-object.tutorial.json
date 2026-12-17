@@ -1,0 +1,125 @@
+{
+  "$schema": "https://github.com/deritu-kutsut/Ruvyxo-Tutorial-Engine/schemas/tutorial.schema.json",
+  "schemaVersion": "1.0",
+  "id": "first-object",
+  "version": "1.0.0",
+  "title": "Create your first object and add a component",
+  "description": "Create an object, select it, give it a Rigidbody and tune its mass. The same file runs in every supported editor.",
+  "steps": [
+    {
+      "id": "create-object",
+      "title": "Create an object named Player",
+      "description": "Create a new empty object in the hierarchy and name it Player.",
+      "highlight": "editor.hierarchy",
+      "goal": {
+        "type": "object-exists",
+        "object": {
+          "name": "Player"
+        }
+      },
+      "show": [
+        {
+          "action": "editor.focus_element",
+          "args": {
+            "element": "editor.hierarchy"
+          }
+        }
+      ],
+      "doIt": [
+        {
+          "action": "editor.create_object",
+          "args": {
+            "name": "Player",
+            "objectType": "GameObject"
+          }
+        }
+      ]
+    },
+    {
+      "id": "select-object",
+      "title": "Select Player",
+      "description": "Click Player in the hierarchy so the inspector shows it.",
+      "highlight": "editor.hierarchy",
+      "goal": {
+        "type": "selection-matches",
+        "object": {
+          "name": "Player"
+        }
+      },
+      "doIt": [
+        {
+          "action": "editor.select_object",
+          "args": {
+            "object": {
+              "name": "Player"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "add-component",
+      "title": "Add a Rigidbody",
+      "description": "Use the Add Component button in the inspector and pick Rigidbody.",
+      "highlight": "editor.inspector.add_component",
+      "hint": "Tip: the search box finds components by name.",
+      "requires": [
+        "objects.inspect"
+      ],
+      "goal": {
+        "type": "component-exists",
+        "object": {
+          "name": "Player"
+        },
+        "component": "Rigidbody"
+      },
+      "doIt": [
+        {
+          "action": "editor.add_component",
+          "args": {
+            "object": {
+              "name": "Player"
+            },
+            "component": "Rigidbody"
+          }
+        }
+      ]
+    },
+    {
+      "id": "set-mass",
+      "title": "Set the mass to 2",
+      "description": "Change Mass in the Rigidbody to 2.",
+      "highlight": "editor.inspector",
+      "goal": {
+        "type": "property-equals",
+        "object": {
+          "name": "Player"
+        },
+        "component": "Rigidbody",
+        "property": "mass",
+        "value": 2
+      },
+      "doIt": [
+        {
+          "action": "editor.set_property",
+          "args": {
+            "object": {
+              "name": "Player"
+            },
+            "component": "Rigidbody",
+            "property": "mass",
+            "value": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "finish",
+      "title": "Done!",
+      "description": "Press Confirm to finish the tutorial.",
+      "goal": {
+        "type": "manual"
+      }
+    }
+  ]
+}

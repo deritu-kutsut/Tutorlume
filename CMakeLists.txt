@@ -15,6 +15,7 @@ target_include_directories(rte_core PUBLIC core/include)
 add_library(ruvyxo_tutorial SHARED ${RTE_SOURCES})
 target_include_directories(ruvyxo_tutorial PUBLIC core/include)
 target_compile_definitions(ruvyxo_tutorial PRIVATE RTE_SHARED RTE_BUILDING)
+set_property(TARGET ruvyxo_tutorial PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded") # no VC runtime needed next to the DLL
 
 foreach(target rte_core ruvyxo_tutorial)
   if(MSVC)
