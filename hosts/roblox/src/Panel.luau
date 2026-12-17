@@ -1,0 +1,187 @@
+--!nocheck
+-- Ruvyxo Tutorial Engine - Roblox Studio host. Dock widget UI. Only runs inside Studio (uses Instance.new / plugin).
+local Panel = {}
+
+local ROW = 22
+
+local function themeColor(guide, modifier)
+	return settings().Studio.Theme:GetColor(guide, modifier or Enum.StudioStyleGuideModifier.Default)
+end
+
+local function label(parent, order, size)
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency = 1
+	l.TextXAlignment = Enum.TextXAlignment.Left
+	l.TextYAlignment = Enum.TextYAlignment.Top
+	l.TextWrapped = true
+	l.RichText = false
+	l.Font = Enum.Font.BuilderSans
+	l.TextSize = size or 14
+	l.AutomaticSize = Enum.AutomaticSize.Y
+	l.Size = UDim2.new(1, 0, 0, 0)
+	l.LayoutOrder = order
+	l.Parent = parent
+	return l
+end
+
+local function button(parent, text, order, onClick)
+	local b = Instance.new("TextButton")
+	b.Text = text
+	b.Font = Enum.Font.BuilderSansBold
+	b.TextSize = 14
+	b.AutomaticSize = Enum.AutomaticSize.X
+	b.Size = UDim2.new(0, 0, 0, 26)
+	b.LayoutOrder = order
+	b.BorderSizePixel = 0
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
+	pad.Parent = b
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 4)
+	corner.Parent = b
+	b.Activated:Connect(onClick)
+	b.Parent = parent
+	return b
+end
+
+local function row(parent, order)
+	local r = Instance.new("Frame")
+	r.BackgroundTransparency = 1
+	r.AutomaticSize = Enum.AutomaticSize.Y
+	r.Size = UDim2.new(1, 0, 0, 0)
+	r.LayoutOrder = order
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.Wraps = true
+	layout.Padding = UDim.new(0, 6)
+	layout.Parent = r
+	r.Parent = parent
+	return r
+end
+
+-- options: { widget = DockWidgetPluginGui, controller, tutorials = { {name, load = function() -> doc} } }
+function Panel.build(options)
+	local widget, controller, tutorials = options.widget, options.controller, options.tutorials
+	local root = Instance.new("Frame")
+	root.Size = UDim2.fromScale(1, 1)
+	root.BorderSizePixel = 0
+	root.Parent = widget
+	local scroll = Instance.new("ScrollingFrame")
+	scroll.Size = UDim2.fromScale(1, 1)
+	scroll.BackgroundTransparency = 1
+	scroll.BorderSizePixel = 0
+	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	scroll.CanvasSize = UDim2.new()
+	scroll.ScrollBarThickness = 6
+	scroll.Parent = root
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft, pad.PaddingRight, pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 10), UDim.new(0, 10), UDim.new(0, 10), UDim.new(0, 10)
+	pad.Parent = scroll
+	local list = Instance.new("UIListLayout")
+	list.Padding = UDim.new(0, 8)
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.Parent = scroll
+
+	-- Tutorial picker
+	local picker = Instance.new("Frame")
+	picker.BackgroundTransparency = 1
+	picker.AutomaticSize = Enum.AutomaticSize.Y
+	picker.Size = UDim2.new(1, 0, 0, 0)
+	picker.LayoutOrder = 1
+	local pickerLayout = Instance.new("UIListLayout")
+	pickerLayout.Padding = UDim.new(0, 6)
+	pickerLayout.Parent = picker
+	picker.Parent = scroll
+	local heading = label(picker, 0, 16)
+	heading.Text = "Choose a tutorial"
+	heading.Font = Enum.Font.BuilderSansBold
+
+	-- Active tutorial
+	local active = Instance.new("Frame")
+	active.BackgroundTransparency = 1
+	active.AutomaticSize = Enum.AutomaticSize.Y
+	active.Size = UDim2.new(1, 0, 0, 0)
+	active.LayoutOrder = 2
+	active.Visible = false
+	local activeLayout = Instance.new("UIListLayout")
+	activeLayout.Padding = UDim.new(0, 8)
+	activeLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	activeLayout.Parent = active
+	active.Parent = scroll
+	local progress, title, body, hint, notice, highlight = label(active, 1, 12), label(active, 2, 17), label(active, 3), label(active, 4), label(active, 5), label(active, 6, 12)
+	title.Font = Enum.Font.BuilderSansBold
+	local actions = row(active, 7)
+	local confirmBox = row(active, 8)
+	confirmBox.Visible = false
+	local confirmText = label(confirmBox, 0)
+	confirmText.Text = "This action changes your place (you can undo it with Ctrl+Z). Let the tutorial do it?"
+
+	local answer = Instance.new("BindableEvent")
+	local function ask()
+		confirmBox.Visible = true
+		local result = answer.Event:Wait()
+		confirmBox.Visible = false
+		return result
+	end
+	button(confirmBox, "Yes, do it", 1, function() answer:Fire(true) end)
+	button(confirmBox, "No", 2, function() answer:Fire(false) end)
+
+	local buttons = {}
+	local function act(fn) return function() task.spawn(fn) end end
+	buttons[#buttons + 1] = button(actions, "Show me", 1, act(function() controller:showMe() end))
+	buttons[#buttons + 1] = button(actions, "Do it for me", 2, act(function() controller:doIt(ask) end))
+	buttons[#buttons + 1] = button(actions, "Confirm step", 3, act(function() controller:confirmStep() end))
+	buttons[#buttons + 1] = button(actions, "Skip", 4, act(function() controller:skip() end))
+	buttons[#buttons + 1] = button(actions, "Restart", 5, act(function() controller:restart() end))
+	buttons[#buttons + 1] = button(actions, "All tutorials", 6, function() controller.runtime = nil active.Visible = false picker.Visible = true end)
+
+	local function restyle()
+		local bg = themeColor(Enum.StudioStyleGuideColor.MainBackground)
+		local text = themeColor(Enum.StudioStyleGuideColor.MainText)
+		root.BackgroundColor3 = bg
+		for _, inst in root:GetDescendants() do
+			if inst:IsA("TextLabel") then inst.TextColor3 = text end
+			if inst:IsA("TextButton") then
+				inst.BackgroundColor3 = themeColor(Enum.StudioStyleGuideColor.Button)
+				inst.TextColor3 = themeColor(Enum.StudioStyleGuideColor.ButtonText)
+			end
+		end
+		notice.TextColor3 = Color3.fromRGB(230, 150, 30)
+		hint.TextColor3 = themeColor(Enum.StudioStyleGuideColor.SubText)
+		progress.TextColor3 = themeColor(Enum.StudioStyleGuideColor.SubText)
+		highlight.TextColor3 = themeColor(Enum.StudioStyleGuideColor.LinkText)
+	end
+
+	local NAMES = { ["editor.hierarchy"] = "the Explorer window", ["editor.inspector"] = "the Properties window", ["editor.console"] = "the Output window" }
+	local function render()
+		local view = controller.view
+		progress.Text, title.Text, body.Text, hint.Text, notice.Text = view.progress, view.title, view.body, view.hint, view.notice
+		local target = NAMES[view.highlight] or (view.highlight ~= "" and view.highlight or nil)
+		highlight.Text = target and ("Look at: " .. target) or ""
+		for _, b in buttons do
+			if b.Text == "Confirm step" or b.Text == "Skip" or b.Text == "Show me" or b.Text == "Do it for me" then b.Visible = view.running end
+		end
+	end
+
+	for index, tutorial in tutorials do
+		button(picker, tutorial.name, index, function()
+			local ok, message = controller:load(tutorial.load())
+			if not ok then controller.view.notice = tostring(message) end
+			picker.Visible, active.Visible = false, true
+			restyle()
+			render()
+		end).Size = UDim2.new(1, 0, 0, 28)
+	end
+
+	pcall(function() settings().Studio.ThemeChanged:Connect(restyle) end)
+	restyle()
+	task.spawn(function()
+		while widget.Parent ~= nil do
+			if widget.Enabled and controller.runtime then controller:pump() render() end
+			task.wait(0.25)
+		end
+	end)
+	return { render = render, restyle = restyle }
+end
+
+return Panel

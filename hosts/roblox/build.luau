@@ -1,0 +1,35 @@
+--!nocheck
+-- Builds dist/RuvyxoTutorial.rbxmx (a Studio plugin) from ports/luau and hosts/roblox. From the repo root:
+--   lune run hosts/roblox/build
+local fs = require("@lune/fs")
+local roblox = require("@lune/roblox")
+local Instance = roblox.Instance
+
+local function module(name, path)
+	local m = Instance.new("ModuleScript")
+	m.Name = name
+	m.Source = fs.readFile(path)
+	return m
+end
+
+local plugin = Instance.new("Script")
+plugin.Name = "RuvyxoTutorials"
+plugin.Source = fs.readFile("hosts/roblox/src/Plugin.server.luau")
+module("RuvyxoTutorial", "ports/luau/RuvyxoTutorial.luau").Parent = plugin
+module("StudioAdapter", "hosts/roblox/src/StudioAdapter.luau").Parent = plugin
+module("Controller", "hosts/roblox/src/Controller.luau").Parent = plugin
+module("Panel", "hosts/roblox/src/Panel.luau").Parent = plugin
+
+local folder = Instance.new("Folder")
+folder.Name = "Tutorials"
+folder.Parent = plugin
+for _, file in fs.readDir("hosts/roblox/tutorials") do
+	local value = Instance.new("StringValue")
+	value.Name = string.gsub(file, "%.tutorial%.json$", "")
+	value.Value = fs.readFile("hosts/roblox/tutorials/" .. file)
+	value.Parent = folder
+end
+
+fs.writeDir("dist")
+fs.writeFile("dist/RuvyxoTutorial.rbxmx", roblox.serializeModel({ plugin }, true))
+print("built dist/RuvyxoTutorial.rbxmx")

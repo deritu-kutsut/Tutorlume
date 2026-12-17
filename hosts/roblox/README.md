@@ -1,0 +1,28 @@
+# Roblox Studio host
+
+A Studio plugin that runs Ruvyxo tutorials in a dock widget. The core is the Luau port in `ports/luau` (it passes the
+same 14 conformance vectors as the C++ core).
+
+Build and install:
+```
+lune run hosts/roblox/build        # writes dist/RuvyxoTutorial.rbxmx
+```
+Copy `dist/RuvyxoTutorial.rbxmx` into Studio's plugins folder (Plugins tab > Plugins Folder), restart Studio, then use the
+**Ruvyxo** toolbar button. Your own tutorials: `StringValue`s holding the JSON under `ServerStorage.RuvyxoTutorials`.
+Progress is kept per tutorial with `plugin:SetSetting`.
+
+Mapping: an object is a descendant of Workspace found by Name (and class); a "component" is a child instance
+(`PointLight`, `Script`...). "Do it for me" is one Ctrl+Z step per action (ChangeHistoryService waypoints).
+
+## Tests (no Studio needed)
+```
+lune run hosts/roblox/test         # Luau core + adapter + controller on Lune's Instance implementation
+lune run hosts/roblox/build && lune run hosts/roblox/check_build   # plugin builds and every script compiles
+```
+
+## Not verified / limits
+- **The plugin was never run inside Roblox Studio.** The dock widget UI (`src/Panel.luau`) and the plugin entry are only
+  compile-checked. Selection and ChangeHistory are faked in the Lune test.
+- Plugins cannot open Studio panels, so the highlight is shown as text ("Look at: the Explorer window").
+- `import_asset` is not supported. Only Workspace is searched.
+- Property values: numbers, booleans, strings; `[r,g,b]` / `[x,y,z]` arrays for Color3 / Vector3 properties.

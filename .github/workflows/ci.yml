@@ -57,6 +57,12 @@ jobs:
           echo "$HOME/lune" >> "$GITHUB_PATH"
       - name: Conformance vectors on the Luau port
         run: lune run ports/luau/run_conformance
+      - name: Roblox host (adapter and controller on Lune)
+        run: lune run hosts/roblox/test
+      - name: Build the Studio plugin and compile its scripts
+        run: |
+          lune run hosts/roblox/build
+          lune run hosts/roblox/check_build
 
   authoring:
     runs-on: ubuntu-latest

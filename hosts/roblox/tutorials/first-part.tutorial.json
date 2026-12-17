@@ -1,0 +1,43 @@
+{
+  "schemaVersion": "1.0",
+  "id": "first-part",
+  "version": "1.0.0",
+  "title": "Create your first part and add a light",
+  "description": "Create a part, select it, give it a PointLight and tune the brightness. Roblox flavour of first-object.",
+  "steps": [
+    {
+      "id": "create-part",
+      "title": "Create a part named Player",
+      "description": "Insert a Part from the Home tab and rename it Player in the Explorer.",
+      "highlight": "editor.hierarchy",
+      "goal": { "type": "object-exists", "object": { "name": "Player" } },
+      "doIt": [ { "action": "editor.create_object", "args": { "name": "Player", "objectType": "Part" } } ]
+    },
+    {
+      "id": "select-part",
+      "title": "Select Player",
+      "description": "Click Player in the Explorer so the Properties window shows it.",
+      "highlight": "editor.hierarchy",
+      "goal": { "type": "selection-matches", "object": { "name": "Player" } },
+      "doIt": [ { "action": "editor.select_object", "args": { "object": { "name": "Player" } } } ]
+    },
+    {
+      "id": "add-light",
+      "title": "Add a PointLight",
+      "description": "In the Explorer, hover Player, press + and insert a PointLight.",
+      "highlight": "editor.hierarchy",
+      "requires": [ "objects.inspect" ],
+      "goal": { "type": "component-exists", "object": { "name": "Player" }, "component": "PointLight" },
+      "doIt": [ { "action": "editor.add_component", "args": { "object": { "name": "Player" }, "component": "PointLight" } } ]
+    },
+    {
+      "id": "set-brightness",
+      "title": "Set the brightness to 5",
+      "description": "In Properties, set Brightness of the PointLight to 5.",
+      "highlight": "editor.inspector",
+      "goal": { "type": "property-equals", "object": { "name": "Player" }, "component": "PointLight", "property": "Brightness", "value": 5 },
+      "doIt": [ { "action": "editor.set_property", "args": { "object": { "name": "Player" }, "component": "PointLight", "property": "Brightness", "value": 5 } } ]
+    },
+    { "id": "finish", "title": "Done!", "description": "Press Confirm to finish the tutorial.", "goal": { "type": "manual" } }
+  ]
+}
