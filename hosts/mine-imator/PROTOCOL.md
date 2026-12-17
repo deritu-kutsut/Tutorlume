@@ -32,3 +32,9 @@ Mine-imator vocabulary used by the host:
 Rules for a bridge: refuse everything without a valid `hello` when a token is configured; make each action one undo
 step; never edit project files behind the user's back; report real capabilities only. The Ruvyxo host never needs more
 than the table above, so a bridge can be written in GML, a native extension, or an external process driving the app.
+
+## File transport (for apps without sockets)
+Same messages, exchanged through one shared directory: the client writes `request-<id>.tmp`, renames it to
+`request-<id>.json`; the bridge answers by writing `response-<id>.tmp` and renaming it to `response-<id>.json`, and
+deletes the request it consumed; the client deletes the response. Rename makes each file appear complete. The directory
+must be user-private. Client timeout: 5 s per request.

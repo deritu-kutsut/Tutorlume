@@ -11,6 +11,7 @@ import argparse
 import json
 import socket
 import sys
+import time
 from pathlib import Path
 from typing import Any, Optional
 
@@ -18,18 +19,88 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "jasper"))
 from jasper_host import Session, run_terminal  # noqa: E402  (shared C ABI binding and terminal UI)
 
 
-class BridgeAdapter:
-    def __init__(self, port: int, token: str = "", host: str = "127.0.0.1", timeout: float = 5.0):
-        self.address, self.token, self.timeout = (host, port), token, timeout
+class TcpTransport:
+    """One JSON object per line over a localhost socket (PROTOCOL.md, "TCP transport")."""
+
+    def __init__(self, port: int, host: str = "127.0.0.1", timeout: float = 5.0):
+        self.address, self.timeout = (host, port), timeout
         self._sock: Optional[socket.socket] = None
         self._file = None
+
+    def open(self) -> None:
+        self._sock = socket.create_connection(self.address, timeout=self.timeout)
+        self._file = self._sock.makefile("rw", encoding="utf-8", newline="\n")
+
+    def exchange(self, message: dict) -> dict:
+        assert self._file is not None
+        self._file.write(json.dumps(message) + "\n")
+        self._file.flush()
+        line = self._file.readline()
+        if not line:
+            raise OSError("bridge closed the connection")
+        return json.loads(line)
+
+    def is_open(self) -> bool:
+        return self._file is not None
+
+    def close(self) -> None:
+        for closer in (self._file, self._sock):
+            try:
+                if closer:
+                    closer.close()
+            except OSError:
+                pass
+        self._file = self._sock = None
+
+
+class FileTransport:
+    """Request/response files in one directory (PROTOCOL.md, "File transport"): for apps without sockets."""
+
+    def __init__(self, directory: str, timeout: float = 5.0, poll: float = 0.02):
+        self.dir, self.timeout, self.poll = Path(directory), timeout, poll
+        self._open = False
+
+    def open(self) -> None:
+        if not self.dir.is_dir():
+            raise OSError(f"bridge directory not found: {self.dir}")
+        self._open = True
+
+    def exchange(self, message: dict) -> dict:
+        response = self.dir / f"response-{message['id']}.json"
+        temp, request = self.dir / f"request-{message['id']}.tmp", self.dir / f"request-{message['id']}.json"
+        temp.write_text(json.dumps(message), encoding="utf-8")
+        temp.replace(request)  # the bridge only ever sees complete files
+        deadline = time.monotonic() + self.timeout
+        while time.monotonic() < deadline:
+            if response.exists():
+                try:
+                    reply = json.loads(response.read_text(encoding="utf-8"))
+                except ValueError:
+                    time.sleep(self.poll)  # still being written
+                    continue
+                response.unlink(missing_ok=True)
+                return reply
+            time.sleep(self.poll)
+        request.unlink(missing_ok=True)
+        raise OSError("bridge did not answer in time")
+
+    def is_open(self) -> bool:
+        return self._open
+
+    def close(self) -> None:
+        self._open = False
+
+
+class BridgeAdapter:
+    def __init__(self, port: int = 0, token: str = "", host: str = "127.0.0.1", timeout: float = 5.0, transport: Any = None):
+        self.transport = transport or TcpTransport(port, host, timeout)
+        self.token = token
         self._next = 1
         self.info: dict = {}
 
     def connect(self) -> bool:
         try:
-            self._sock = socket.create_connection(self.address, timeout=self.timeout)
-            self._file = self._sock.makefile("rw", encoding="utf-8", newline="\n")
+            self.transport.open()
             hello = self._send({"op": "hello", "protocol": 1, **({"token": self.token} if self.token else {})})
             if not hello.get("ok") or hello.get("protocol") != 1:
                 self.close()
@@ -41,31 +112,19 @@ class BridgeAdapter:
             return False
 
     def close(self) -> None:
-        for closer in (self._file, self._sock):
-            try:
-                if closer:
-                    closer.close()
-            except OSError:
-                pass
-        self._file = self._sock = None
+        self.transport.close()
 
     def _send(self, message: dict) -> dict:
         message = {"id": self._next, **message}
         self._next += 1
-        assert self._file is not None
-        self._file.write(json.dumps(message) + "\n")
-        self._file.flush()
-        line = self._file.readline()
-        if not line:
-            raise OSError("bridge closed the connection")
-        reply = json.loads(line)
+        reply = self.transport.exchange(message)
         if reply.get("id") != message["id"]:
             raise ValueError("out-of-order reply")
         return reply
 
     def handle(self, request: dict) -> dict:
         op = request.get("op")
-        if self._file is None:
+        if not self.transport.is_open():
             return {} if op == "capabilities" else {"ok": False, "error": "bridge not connected"} if op == "execute" else {"status": "unavailable"} if op == "resolve" else {}
         try:
             reply = self._send(request)
@@ -79,10 +138,13 @@ class BridgeAdapter:
 def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Run a Ruvyxo tutorial against a Mine-imator bridge.")
     parser.add_argument("--tutorial", required=True)
-    parser.add_argument("--port", type=int, required=True)
+    parser.add_argument("--port", type=int, help="TCP port of the bridge")
+    parser.add_argument("--dir", help="bridge directory (file transport) instead of a port")
     parser.add_argument("--token", default="")
     options = parser.parse_args(argv)
-    adapter = BridgeAdapter(options.port, options.token)
+    if not options.port and not options.dir:
+        parser.error("pass --port or --dir")
+    adapter = BridgeAdapter(options.port or 0, options.token, transport=FileTransport(options.dir) if options.dir else None)
     if not adapter.connect():
         print("Could not reach the Mine-imator bridge; steps will need manual confirmation.")
     session = Session(Path(options.tutorial).read_text(encoding="utf-8"), adapter)

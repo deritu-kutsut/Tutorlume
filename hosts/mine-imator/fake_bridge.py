@@ -2,6 +2,8 @@
 import json
 import socketserver
 import threading
+import time
+from pathlib import Path
 
 
 class FakeBridge:
@@ -76,3 +78,37 @@ class FakeBridge:
                 return {"ok": True, "error": ""}
             return {"ok": False, "error": f"{a} is not supported"}
         return {}
+
+
+class FakeFileBridge(FakeBridge):
+    """The same simulated app, served through request/response files instead of a socket."""
+
+    def __init__(self, directory, token: str = ""):
+        self.dir = Path(directory)
+        self.stopped = False
+        super().__init__(token)
+        self.server.shutdown()  # the socket is unused here
+        self.server.server_close()
+        self.authed = not token
+        threading.Thread(target=self._loop, daemon=True).start()
+
+    def _loop(self):
+        while not self.stopped:
+            for path in sorted(self.dir.glob("request-*.json")):
+                request = json.loads(path.read_text(encoding="utf-8"))
+                path.unlink()
+                reply = {"id": request["id"]}
+                if request.get("op") == "hello":
+                    self.authed = self.authed or request.get("token") == self.token
+                    reply.update({"ok": self.authed, "app": "mine-imator", "version": "fake", "protocol": 1})
+                elif not self.authed:
+                    reply.update({"ok": False, "error": "unauthorized"})
+                else:
+                    reply.update(self.answer(request))
+                temp = self.dir / f"response-{request['id']}.tmp"
+                temp.write_text(json.dumps(reply), encoding="utf-8")
+                temp.replace(self.dir / f"response-{request['id']}.json")
+            time.sleep(0.01)
+
+    def stop(self):
+        self.stopped = True

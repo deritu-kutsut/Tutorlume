@@ -6,8 +6,9 @@ from pathlib import Path
 
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here))
-from fake_bridge import FakeBridge  # noqa: E402
-from mine_imator_host import BridgeAdapter, Session  # noqa: E402
+import tempfile  # noqa: E402
+from fake_bridge import FakeBridge, FakeFileBridge  # noqa: E402
+from mine_imator_host import BridgeAdapter, FileTransport, Session  # noqa: E402
 
 text = (here / "first-timeline.tutorial.json").read_text(encoding="utf-8")
 
@@ -51,4 +52,14 @@ assert not offline.connect()
 session = Session(text, offline)
 assert drive(session) == "completed"  # manual fallback: do_it is unsupported/failed, confirm moves on
 session.close()
+# 4) file transport: same tutorial, same result, through request/response files
+with tempfile.TemporaryDirectory() as folder:
+    files = FakeFileBridge(folder)
+    adapter = BridgeAdapter(transport=FileTransport(folder))
+    assert adapter.connect()
+    session = Session(text, adapter)
+    assert drive(session) == "completed", session.snapshot()
+    assert next(iter(files.items.values()))["properties"]["position.x"] == 5
+    session.close(); adapter.close(); files.stop()
+    assert not BridgeAdapter(transport=FileTransport(folder + "-missing")).connect()
 print("mine-imator host: ok")
