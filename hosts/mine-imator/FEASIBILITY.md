@@ -15,12 +15,18 @@ Source studied: `stuffbydavid/Mine-imator` (official repository, master `eda12dd
 - The "Mine-imator Extended" MCP bridge mentioned in the planning chat could **not be found** (GitHub search and a web
   search returned nothing). Treat it as non-existent until someone provides a link.
 
+## Probe result (built and run)
+Mine-imator was built from source on Windows x64 (VS 2026, Strawberry Perl portable, MSYS2 base, Qt 5.15.19) and a ~100-line
+GML bridge was added (`bridge/`). **The running app answered `hello`, `capabilities`, `selection`, `resolve` and
+`execute` through the file transport** from the Ruvyxo client. Creating timelines and setting properties are not
+implemented, and selecting an existing timeline was not exercised (no project with timelines was opened).
+
 ## Verdict
-Feasible but not free: it needs a fork or patch of Mine-imator carrying a small bridge (poll a directory, dispatch the
+Feasible, proven for the read path: it needs a patch of Mine-imator carrying a small bridge (poll a directory, dispatch the
 host requests onto timeline actions). Ruvyxo's side (client, protocol, both transports) is done and tested against a
-simulated bridge. The Mine-imator side is not started. Nothing was verified against a running Mine-imator.
+simulated bridge. The Mine-imator side covers the read path only.
 
 ## Next steps (not done)
-1. Build Mine-imator from source (needs the downloads above and your approval).
-2. Write the bridge script in `GmProject/scripts/` and prove `hello` / `capabilities` / `selection` end to end.
-3. Map `create_object`, `select_object`, `set_property` onto the timeline actions, one undo step each.
+1. Open a project with timelines and verify `resolve` / `select_object` on real items.
+2. Implement `create_object` and `set_property` on top of the timeline actions (one undo step each).
+3. Try macOS/Linux builds; track upstream changes (2.1 is pre-release).

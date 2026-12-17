@@ -68,7 +68,7 @@ class FileTransport:
     def exchange(self, message: dict) -> dict:
         response = self.dir / f"response-{message['id']}.json"
         temp, request = self.dir / f"request-{message['id']}.tmp", self.dir / f"request-{message['id']}.json"
-        temp.write_text(json.dumps(message), encoding="utf-8")
+        temp.write_text(json.dumps(message, separators=(",", ":")), encoding="utf-8")
         temp.replace(request)  # the bridge only ever sees complete files
         deadline = time.monotonic() + self.timeout
         while time.monotonic() < deadline:

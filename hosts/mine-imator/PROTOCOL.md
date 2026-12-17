@@ -4,6 +4,9 @@ Mine-imator has no official plugin API. Ruvyxo therefore talks to it through a *
 (or next to) Mine-imator that exposes its state and a few operations on a local socket. This file is the contract a
 bridge must implement. Nothing here assumes a particular Mine-imator version or fork.
 
+Requests must be **compact single-line JSON** (no spaces after `:` or `,`): Mine-imator's runtime parser ignores
+requests written with spaces. Replies may be formatted freely.
+
 Transport: TCP on `127.0.0.1` (never a public interface), one JSON object per line, UTF-8, `\n` terminated.
 Every request carries an `id`; the reply echoes it. Replies must arrive within 5 s.
 
