@@ -1,0 +1,82 @@
+#include "Misc/AutomationTest.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+#include "Editor.h"
+#include "EngineUtils.h"
+#include "Components/PointLightComponent.h"
+#include "GameFramework/Actor.h"
+#include "Interfaces/IPluginManager.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "RuvyxoSession.h"
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRuvyxoFirstActorTest, "Ruvyxo.Tutorial.FirstActor", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FRuvyxoFirstActorTest::RunTest(const FString&)
+{
+	const TSharedPtr<IPlugin> Plugin = IPluginManager::Get().FindPlugin(TEXT("RuvyxoTutorial"));
+	if (!TestNotNull(TEXT("plugin"), Plugin.Get()))
+	{
+		return false;
+	}
+	FString Json;
+	if (!TestTrue(TEXT("tutorial file"), FFileHelper::LoadFileToString(Json, *FPaths::Combine(Plugin->GetBaseDir(), TEXT("Content/Tutorials/first-actor.tutorial.json")))))
+	{
+		return false;
+	}
+	FString Error;
+	TSharedPtr<FRuvyxoSession> Session = FRuvyxoSession::Create(Json, Error);
+	if (!TestTrue(FString::Printf(TEXT("session created (%s)"), *Error), Session.IsValid()))
+	{
+		return false;
+	}
+	TestTrue(TEXT("started"), Session->Start());
+	Session->Tick();
+
+	// Let the tutorial do every step. Property edits are risk 3, so they ask for confirmation first.
+	FString State;
+	for (int32 Guard = 0; Guard < 30; ++Guard)
+	{
+		State = Session->Snapshot()->GetStringField(TEXT("session"));
+		if (State != TEXT("running"))
+		{
+			break;
+		}
+		ERuvyxoOutcome Outcome = Session->DoIt();
+		if (Outcome == ERuvyxoOutcome::NeedsConfirmation)
+		{
+			Outcome = Session->ConfirmAction(true);
+		}
+		Session->Tick();
+		if (Outcome == ERuvyxoOutcome::Unsupported)
+		{
+			Session->ConfirmStep(); // the last step is manual
+			Session->Tick();
+		}
+		else
+		{
+			TestTrue(TEXT("action executed"), Outcome == ERuvyxoOutcome::Executed);
+		}
+	}
+	TestEqual(TEXT("tutorial completed"), State.IsEmpty() ? Session->Snapshot()->GetStringField(TEXT("session")) : Session->Snapshot()->GetStringField(TEXT("session")), FString(TEXT("completed")));
+
+	// The real editor state must match what the tutorial claims.
+	int32 Found = 0;
+	if (UWorld* World = GEditor ? GEditor->GetEditorWorldContext().World() : nullptr)
+	{
+		for (TActorIterator<AActor> It(World); It; ++It)
+		{
+			if (It->GetActorLabel() == TEXT("Player"))
+			{
+				++Found;
+				TestTrue(TEXT("has a point light"), It->FindComponentByClass<UPointLightComponent>() != nullptr);
+				It->Destroy();
+			}
+		}
+	}
+	TestEqual(TEXT("exactly one Player"), Found, 1);
+	return true;
+}
+
+#endif

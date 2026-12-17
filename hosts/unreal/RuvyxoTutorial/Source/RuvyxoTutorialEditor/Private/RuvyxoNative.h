@@ -1,0 +1,41 @@
+// Ruvyxo Tutorial Engine - Unreal host. Dynamic binding of the core's C ABI (ruvyxo_tutorial.h).
+// The core lives in its own DLL with a static CRT, so it never mixes with the engine's runtime.
+#pragma once
+
+#include "CoreMinimal.h"
+
+struct FRuvyxoNativeHost
+{
+	void* User = nullptr;
+	const char* Name = nullptr;
+	const char* (*Request)(void* User, const char* RequestJson) = nullptr;
+};
+
+class FRuvyxoNative
+{
+public:
+	static FRuvyxoNative& Get();
+
+	bool Load();
+	void Unload();
+	bool IsLoaded() const { return Handle != nullptr; }
+
+	const char* (*rte_version)() = nullptr;
+	void* (*rte_create)(const char*, const FRuvyxoNativeHost*) = nullptr;
+	void (*rte_destroy)(void*) = nullptr;
+	const char* (*rte_last_error)(void*) = nullptr;
+	int (*rte_start)(void*) = nullptr;
+	void (*rte_restart)(void*) = nullptr;
+	int (*rte_post_event)(void*, const char*) = nullptr;
+	const char* (*rte_tick)(void*) = nullptr;
+	int (*rte_show_me)(void*) = nullptr;
+	int (*rte_do_it)(void*) = nullptr;
+	int (*rte_confirm_action)(void*, int) = nullptr;
+	void (*rte_skip)(void*) = nullptr;
+	const char* (*rte_save)(void*) = nullptr;
+	int (*rte_restore)(void*, const char*) = nullptr;
+	const char* (*rte_snapshot)(void*) = nullptr;
+
+private:
+	void* Handle = nullptr;
+};

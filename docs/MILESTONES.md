@@ -9,7 +9,7 @@
 | M4 | JasperEngine host: MCP-client adapter first (see PLATFORM_CAPABILITIES.md), in-editor panel later | MCP-client adapter written (`hosts/jasper`), passes with a fake editor; untested on a real editor |
 | M5 | Roblox Studio: Luau port of the core (`ports/luau`) passes all 14 vectors with Lune; Studio plugin host (dock widget) | port done, plugin host planned |
 | M6 | Authoring tool: node editor + step editor, live test against the simulator | planned |
-| M7 | Unreal Engine host (Slate) | planned |
+| M7 | Unreal Engine host (Slate) | plugin built and tested on UE 5.8 (automation test); panel not viewed on screen |
 | M8 | Mine-imator bridge (experimental, no official plugin API) | planned |
 | M9 | Localization and learner profiles | planned |
 

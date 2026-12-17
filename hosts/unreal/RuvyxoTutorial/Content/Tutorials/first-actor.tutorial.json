@@ -1,0 +1,49 @@
+{
+  "schemaVersion": "1.0",
+  "id": "first-actor",
+  "version": "1.0.0",
+  "title": "Create your first actor and add a light",
+  "description": "Create an actor, select it, give it a point light and tune the intensity. Unreal flavour of first-object.",
+  "steps": [
+    {
+      "id": "create-actor",
+      "title": "Create an actor named Player",
+      "description": "Add an empty actor to the level and name it Player in the Outliner.",
+      "highlight": "editor.hierarchy",
+      "goal": { "type": "object-exists", "object": { "name": "Player" } },
+      "show": [ { "action": "editor.focus_element", "args": { "element": "editor.hierarchy" } } ],
+      "doIt": [ { "action": "editor.create_object", "args": { "name": "Player", "objectType": "Actor" } } ]
+    },
+    {
+      "id": "select-actor",
+      "title": "Select Player",
+      "description": "Click Player in the Outliner so the Details panel shows it.",
+      "highlight": "editor.hierarchy",
+      "goal": { "type": "selection-matches", "object": { "name": "Player" } },
+      "doIt": [ { "action": "editor.select_object", "args": { "object": { "name": "Player" } } } ]
+    },
+    {
+      "id": "add-light",
+      "title": "Add a Point Light component",
+      "description": "Press Add in the Details panel and pick Point Light.",
+      "highlight": "editor.inspector",
+      "requires": [ "objects.inspect" ],
+      "goal": { "type": "component-exists", "object": { "name": "Player" }, "component": "PointLightComponent" },
+      "doIt": [ { "action": "editor.add_component", "args": { "object": { "name": "Player" }, "component": "PointLightComponent" } } ]
+    },
+    {
+      "id": "set-intensity",
+      "title": "Set the intensity to 8000",
+      "description": "Change Intensity in the Point Light component to 8000.",
+      "highlight": "editor.inspector",
+      "goal": { "type": "property-equals", "object": { "name": "Player" }, "component": "PointLightComponent", "property": "Intensity", "value": 8000 },
+      "doIt": [ { "action": "editor.set_property", "args": { "object": { "name": "Player" }, "component": "PointLightComponent", "property": "Intensity", "value": 8000 } } ]
+    },
+    {
+      "id": "finish",
+      "title": "Done!",
+      "description": "Press Confirm to finish the tutorial.",
+      "goal": { "type": "manual" }
+    }
+  ]
+}
