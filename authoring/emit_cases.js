@@ -1,0 +1,22 @@
+// Emits valid and deliberately broken documents with the codes the authoring validator reports (used by parity_test.py).
+const M = require("./model.js");
+const base = () => { const d = M.newTutorial(); d.steps.push(M.newStep(d.steps)); return JSON.parse(JSON.stringify(d)); };
+const cases = [];
+const add = (name, mut) => { const d = base(); mut(d); cases.push({ name, doc: d, codes: [...new Set(M.validate(d).map((e) => e.code))].sort() }); };
+add("valid", () => {});
+add("bad id", (d) => { d.steps[0].id = "Bad Id"; });
+add("duplicate", (d) => { d.steps[1].id = d.steps[0].id; });
+add("unknown target", (d) => { d.steps[0].next = "ghost"; });
+add("unknown key", (d) => { d.steps[0].bogus = 1; });
+add("unknown condition", (d) => { d.steps[0].goal = { type: "teleport" }; });
+add("risky show", (d) => { d.steps[0].show = [M.newAction("editor.set_property")]; });
+add("missing argument", (d) => { d.steps[0].doIt = [{ action: "editor.add_component", args: { object: { name: "A" } } }]; });
+add("schema version", (d) => { d.schemaVersion = "9.9"; });
+add("unknown capability", (d) => { d.steps[0].requires = ["time.travel"]; });
+add("empty all", (d) => { d.steps[0].goal = { type: "all", conditions: [] }; });
+add("not without condition", (d) => { d.steps[0].goal = { type: "not" }; });
+add("property-equals without value", (d) => { d.steps[0].goal = { type: "property-equals", object: { name: "A" }, property: "p" }; });
+add("branch to end", (d) => { d.steps[0].next = [{ when: { type: "manual" }, goto: "$end" }]; });
+for (const t of Object.keys(M.CONDITIONS)) add("goal " + t, (d) => { d.steps[0].goal = M.newCondition(t); });
+for (const a of Object.keys(M.CATALOG)) add("doIt " + a, (d) => { d.steps[0].doIt = [M.newAction(a)]; });
+process.stdout.write(JSON.stringify(cases));

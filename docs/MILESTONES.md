@@ -8,9 +8,9 @@
 | M3 | Unity host: EditorWindow, adapter (C# over the C ABI), Windows x64 native plugin | done (9 EditMode tests green on 2021.3, 6000.0, 6000.5); macOS/Linux plugins and the window UI not yet checked by eye |
 | M4 | JasperEngine host: MCP-client adapter first (see PLATFORM_CAPABILITIES.md), in-editor panel later | MCP-client adapter written (`hosts/jasper`), passes with a fake editor; untested on a real editor |
 | M5 | Roblox Studio: Luau port of the core (`ports/luau`) passes all 14 vectors with Lune; Studio plugin host (dock widget) | port done, plugin host planned |
-| M6 | Authoring tool: node editor + step editor, live test against the simulator | planned |
+| M6 | Authoring tool: node editor + step editor (`authoring/`) | built, validator matches the core on 33 cases; live test against the simulator not done |
 | M7 | Unreal Engine host (Slate) | plugin built and tested on UE 5.8 (automation test); panel not viewed on screen |
-| M8 | Mine-imator bridge (experimental, no official plugin API) | planned |
+| M8 | Mine-imator bridge (experimental, no official plugin API) | editor built and tested (validator parity with the core); no dry run yet |
 | M9 | Localization and learner profiles | planned |
 
 Demo target for M3+M4: `examples/first-object.tutorial.json` runs unchanged in Unity and JasperEngine.

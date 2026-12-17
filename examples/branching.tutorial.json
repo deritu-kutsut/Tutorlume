@@ -1,0 +1,71 @@
+{
+  "schemaVersion": "1.0",
+  "id": "sample-branching",
+  "version": "1.0.0",
+  "title": "Branching sample",
+  "description": "Shows a conditional branch.",
+  "steps": [
+    {
+      "id": "make",
+      "title": "Create an object named Hero",
+      "description": "Add an empty object and name it Hero.",
+      "highlight": "editor.hierarchy",
+      "goal": {
+        "type": "object-exists",
+        "object": {
+          "name": "Hero"
+        }
+      },
+      "doIt": [
+        {
+          "action": "editor.create_object",
+          "args": {
+            "name": "Hero"
+          }
+        }
+      ],
+      "next": [
+        {
+          "when": {
+            "type": "component-exists",
+            "object": {
+              "name": "Hero"
+            },
+            "component": "Collider"
+          },
+          "goto": "finish"
+        }
+      ]
+    },
+    {
+      "id": "collider",
+      "title": "Add a Collider",
+      "goal": {
+        "type": "component-exists",
+        "object": {
+          "name": "Hero"
+        },
+        "component": "Collider"
+      },
+      "doIt": [
+        {
+          "action": "editor.add_component",
+          "args": {
+            "object": {
+              "name": "Hero"
+            },
+            "component": "Collider"
+          }
+        }
+      ]
+    },
+    {
+      "id": "finish",
+      "title": "Done!",
+      "description": "Press Confirm to finish.",
+      "goal": {
+        "type": "manual"
+      }
+    }
+  ]
+}

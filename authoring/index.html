@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ruvyxo Tutorial Author</title>
+<style>
+  :root { --bg:#14161b; --panel:#1c1f26; --line:#2d323d; --text:#e6e8ee; --dim:#8b92a3; --amber:#f5a524; --blue:#5aa2ff; --red:#ff6b6b; --green:#4cc38a; }
+  * { box-sizing: border-box; }
+  body { margin:0; height:100vh; display:grid; grid-template-rows:auto 1fr auto; background:var(--bg); color:var(--text); font:13px/1.4 system-ui, Segoe UI, sans-serif; }
+  header { display:flex; gap:8px; align-items:center; padding:8px 12px; background:var(--panel); border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  header h1 { font-size:14px; margin:0 12px 0 0; color:var(--amber); }
+  button, select, input, textarea { background:#262a33; color:var(--text); border:1px solid var(--line); border-radius:5px; padding:5px 8px; font:inherit; }
+  button { cursor:pointer; } button:hover { border-color:var(--amber); }
+  button.primary { background:var(--amber); color:#1a1300; border-color:var(--amber); font-weight:600; }
+  button.danger:hover { border-color:var(--red); color:var(--red); }
+  main { display:grid; grid-template-columns:1fr 380px; min-height:0; }
+  #canvasWrap { position:relative; overflow:auto; background:radial-gradient(#262a33 1px, transparent 1px) 0 0/22px 22px; }
+  #canvas { position:relative; width:1800px; height:1200px; }
+  svg#edges { position:absolute; inset:0; pointer-events:none; }
+  .node { position:absolute; width:210px; background:var(--panel); border:1.5px solid var(--line); border-radius:8px; padding:8px 10px; cursor:grab; user-select:none; }
+  .node.sel { border-color:var(--amber); box-shadow:0 0 0 2px #f5a52440; }
+  .node.bad { border-color:var(--red); }
+  .node .n { color:var(--dim); font-size:11px; } .node .t { font-weight:600; margin:2px 0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .node .g { font-size:11px; color:var(--blue); }
+  .node.end { width:80px; text-align:center; border-style:dashed; cursor:default; color:var(--dim); }
+  aside { border-left:1px solid var(--line); background:var(--panel); overflow:auto; padding:10px 12px; }
+  aside h2 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); margin:14px 0 6px; }
+  label { display:block; color:var(--dim); font-size:11px; margin:8px 0 2px; }
+  aside input[type=text], aside textarea, aside select { width:100%; } textarea { min-height:54px; resize:vertical; }
+  .row { display:flex; gap:6px; align-items:center; margin:4px 0; } .row > * { flex:1; } .row > button { flex:0 0 auto; }
+  .box { border:1px solid var(--line); border-radius:6px; padding:6px 8px; margin:6px 0; background:#191c22; }
+  .caps { display:flex; flex-wrap:wrap; gap:4px 10px; } .caps label { display:flex; gap:4px; align-items:center; margin:0; color:var(--text); }
+  footer { border-top:1px solid var(--line); background:var(--panel); max-height:150px; overflow:auto; padding:6px 12px; }
+  .issue { cursor:pointer; padding:1px 0; } .issue:hover { color:var(--amber); } .issue b { color:var(--red); font-weight:600; } .ok { color:var(--green); }
+  pre { margin:0; white-space:pre-wrap; font:12px/1.4 ui-monospace, Consolas, monospace; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Ruvyxo Tutorial Author</h1>
+  <button id="bNew">New</button>
+  <button id="bOpen">Open…</button><input id="file" type="file" accept=".json,application/json" hidden>
+  <button id="bSample">Sample</button>
+  <button class="primary" id="bSave">Save .tutorial.json</button>
+  <button id="bAdd">+ Step</button>
+  <button id="bJson">JSON</button>
+  <span id="status" style="color:var(--dim);margin-left:auto"></span>
+</header>
+<main>
+  <div id="canvasWrap"><div id="canvas"><svg id="edges"></svg></div></div>
+  <aside id="inspector"></aside>
+</main>
+<footer id="problems"></footer>
+<script src="model.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
