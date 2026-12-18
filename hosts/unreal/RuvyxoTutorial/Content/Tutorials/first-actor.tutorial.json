@@ -33,16 +33,16 @@
     },
     {
       "id": "set-intensity",
-      "title": "Set the intensity to 8000",
-      "description": "Change Intensity in the Point Light component to 8000.",
+      "title": "Set the intensity to 20000",
+      "description": "Change Intensity in the Point Light component to 20000.",
       "highlight": "editor.inspector",
-      "goal": { "type": "property-equals", "object": { "name": "Player" }, "component": "PointLightComponent", "property": "Intensity", "value": 8000 },
-      "doIt": [ { "action": "editor.set_property", "args": { "object": { "name": "Player" }, "component": "PointLightComponent", "property": "Intensity", "value": 8000 } } ]
+      "goal": { "type": "property-equals", "object": { "name": "Player" }, "component": "PointLightComponent", "property": "Intensity", "value": 20000 },
+      "doIt": [ { "action": "editor.set_property", "args": { "object": { "name": "Player" }, "component": "PointLightComponent", "property": "Intensity", "value": 20000 } } ]
     },
     {
       "id": "finish",
       "title": "Done!",
-      "description": "Press Confirm to finish the tutorial.",
+      "description": "Press Confirm step to finish the tutorial.",
       "goal": { "type": "manual" }
     }
   ]

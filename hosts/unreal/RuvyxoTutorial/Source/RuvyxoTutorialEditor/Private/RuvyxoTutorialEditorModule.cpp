@@ -174,6 +174,14 @@ public:
 		if (FFileHelper::LoadFileToString(Saved, *StatePath()) && Session->Restore(Saved))
 		{
 			// resumed: the core re-checks the goal against the real editor
+			if (Saved.Contains(TEXT("\"session\":\"completed\"")))
+			{
+				// A finished tutorial emits no commands, so the completed screen is set here.
+				bCompleted = true;
+				bRunning = false;
+				Title = T(TEXT("completedTitle"));
+				Body = Hint = Progress = FText::GetEmpty();
+			}
 		}
 		else
 		{

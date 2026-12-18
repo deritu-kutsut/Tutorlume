@@ -13,10 +13,10 @@
     "endlessLoop": "El tutorial se detuvo porque nunca termina."
   },
   "steps": {
-    "create-actor": { "title": "Crea un actor llamado Player", "description": "Añade un actor vacío al nivel y llámalo Player en el Outliner." },
-    "select-actor": { "title": "Selecciona Player", "description": "Haz clic en Player en el Outliner para que el panel Details lo muestre." },
-    "add-light": { "title": "Añade un componente Point Light", "description": "Pulsa Add en el panel Details y elige Point Light." },
-    "set-intensity": { "title": "Pon la intensidad en 8000", "description": "Cambia Intensity en el componente Point Light a 8000." },
-    "finish": { "title": "¡Listo!", "description": "Pulsa Confirm para terminar el tutorial." }
+    "create-actor": { "title": "Crea un actor llamado Player", "description": "Añade un actor vacío al nivel y llámalo Player en el Esquematizador." },
+    "select-actor": { "title": "Selecciona Player", "description": "Haz clic en Player en el Esquematizador para que el panel Detalles lo muestre." },
+    "add-light": { "title": "Añade un componente Point Light", "description": "Pulsa Añadir en el panel Detalles y elige Point Light." },
+    "set-intensity": { "title": "Pon la intensidad en 20000", "description": "Cambia Intensity en el componente Point Light a 20000." },
+    "finish": { "title": "¡Listo!", "description": "Pulsa «Confirmar paso» para terminar el tutorial." }
   }
 }

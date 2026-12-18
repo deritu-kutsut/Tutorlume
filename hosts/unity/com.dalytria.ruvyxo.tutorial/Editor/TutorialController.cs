@@ -139,7 +139,8 @@ namespace Ruvyxo.Tutorials.Editor
             Completed = Failed = false;
             Current = new StepInfo();
             string saved = EditorPrefs.GetString(PrefsPrefix + _session.TutorialId, "");
-            if (saved.Length > 0 && _session.Restore(saved)) { /* resumed */ }
+            // A finished tutorial emits no commands when resumed, so the completed state is set here.
+            if (saved.Length > 0 && _session.Restore(saved)) Completed = saved.Contains("\"session\":\"completed\"");
             else _session.Start();
             Subscribe();
             Apply(_session.Tick());
