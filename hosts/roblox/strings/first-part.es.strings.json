@@ -13,10 +13,10 @@
     "endlessLoop": "El tutorial se detuvo porque nunca termina."
   },
   "steps": {
-    "create-part": { "title": "Crea una pieza llamada Player", "description": "Inserta una Part desde la pestaña Home y renómbrala Player en el Explorer." },
-    "select-part": { "title": "Selecciona Player", "description": "Haz clic en Player en el Explorer para que la ventana Properties lo muestre." },
-    "add-light": { "title": "Añade una PointLight", "description": "En el Explorer, pasa el cursor sobre Player, pulsa + e inserta una PointLight." },
-    "set-brightness": { "title": "Pon el brillo en 5", "description": "En Properties, cambia Brightness de la PointLight a 5." },
-    "finish": { "title": "¡Listo!", "description": "Pulsa Confirm para terminar el tutorial." }
+    "create-part": { "title": "Crea una pieza llamada Player", "description": "Inserta una Part desde la pestaña Inicio (Home) y renómbrala Player en el Explorador." },
+    "select-part": { "title": "Selecciona Player", "description": "Haz clic en Player en el Explorador para que la ventana Propiedades lo muestre." },
+    "add-light": { "title": "Añade una PointLight", "description": "En el Explorador, pasa el cursor sobre Player, pulsa + e inserta una PointLight." },
+    "set-brightness": { "title": "Pon el brillo en 5", "description": "En Propiedades, cambia Brightness de la PointLight a 5." },
+    "finish": { "title": "¡Listo!", "description": "Pulsa «Confirmar paso» para terminar el tutorial." }
   }
 }

@@ -127,6 +127,7 @@ function Controller:pump()
 		elseif cmd.kind == "tutorial_completed" then
 			view.completed, view.running = true, false
 			view.title, view.body, view.hint, view.highlight = self:t("completedTitle"), "", "", ""
+			view.notice = ""
 		elseif cmd.kind == "tutorial_failed" then view.running, view.notice = false, cmd.text
 		end
 	end

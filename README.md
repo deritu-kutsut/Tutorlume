@@ -2,7 +2,7 @@
 
 Free, MIT licensed framework for **interactive in-editor tutorials** (GDTour style) that run in several engines from one declarative JSON file: step-by-step guidance, detection of what the learner does, **Show me**, **Do it for me**, branching and saved progress.
 
-> Status: **0.1.0 - core only.** The engine core, JSON Schema, C ABI, simulated editor and conformance vectors are done and tested. Editor hosts (Unity, JasperEngine, Roblox Studio, Unreal, Mine-imator) and the authoring tool are planned: see [docs/MILESTONES.md](docs/MILESTONES.md).
+> Status: **0.1.0.** The engine core, JSON Schema, C ABI, simulated editor and conformance vectors are done and tested. Editor hosts (Unity, JasperEngine, Roblox Studio, Unreal, Mine-imator) and the authoring tool are built but verified to different degrees: see [docs/MILESTONES.md](docs/MILESTONES.md).
 
 ## A tutorial in 30 seconds
 ```json

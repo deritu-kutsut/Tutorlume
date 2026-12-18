@@ -21,8 +21,9 @@ lune run hosts/roblox/build && lune run hosts/roblox/check_build   # plugin buil
 ```
 
 ## Not verified / limits
-- **The plugin was never run inside Roblox Studio.** The dock widget UI (`src/Panel.luau`) and the plugin entry are only
-  compile-checked. Selection and ChangeHistory are faked in the Lune test.
+- Run in Roblox Studio (Windows, Spanish UI, December 2026): the whole `first-part` tutorial, with one step done by hand and
+  the rest with "Do it for me", the confirmation question, and Ctrl+Z undoing a change. The Lune test still fakes Selection
+  and ChangeHistory. Other themes and languages were not tried in Studio.
 - Plugins cannot open Studio panels, so the highlight is shown as text ("Look at: the Explorer window").
 - `import_asset` is not supported. Only Workspace is searched.
 - Property values: numbers, booleans, strings; `[r,g,b]` / `[x,y,z]` arrays for Color3 / Vector3 properties.

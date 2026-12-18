@@ -38,6 +38,6 @@
       "goal": { "type": "property-equals", "object": { "name": "Player" }, "component": "PointLight", "property": "Brightness", "value": 5 },
       "doIt": [ { "action": "editor.set_property", "args": { "object": { "name": "Player" }, "component": "PointLight", "property": "Brightness", "value": 5 } } ]
     },
-    { "id": "finish", "title": "Done!", "description": "Press Confirm to finish the tutorial.", "goal": { "type": "manual" } }
+    { "id": "finish", "title": "Done!", "description": "Press Confirm step to finish the tutorial.", "goal": { "type": "manual" } }
   ]
 }

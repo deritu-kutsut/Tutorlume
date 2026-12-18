@@ -161,8 +161,8 @@ function Panel.build(options)
 	active.Parent = scroll
 	local progress, title, body, hint, notice, highlight = label(active, 1, 12), label(active, 2, 17), label(active, 3), label(active, 4), label(active, 5), label(active, 6, 12)
 	title.Font = Enum.Font.BuilderSansBold
-	local actions = row(active, 7)
-	local confirmBox = row(active, 8)
+	local actions = row(active, 8)
+	local confirmBox = row(active, 7) -- above the buttons, or it opens below the visible area
 	confirmBox.Visible = false
 	local confirmText = label(confirmBox, 0)
 	labeled[#labeled + 1] = { confirmText, "confirmAction" }
