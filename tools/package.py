@@ -91,8 +91,11 @@ def unreal(engine: Path) -> Path:
     subprocess.run([str(engine / "Engine/Build/BatchFiles/RunUAT.bat"), "BuildPlugin",
                     f"-Plugin={UNREAL / 'RuvyxoTutorial.uplugin'}", f"-Package={work / 'RuvyxoTutorial'}",
                     "-TargetPlatforms=Win64", "-Rocket"], check=True)
-    if not had_config:
-        shutil.rmtree(config, ignore_errors=True)  # UAT writes an empty FilterPlugin.ini into the source plugin
+    if not had_config and config.is_dir():
+        for written in config.iterdir():  # UAT writes an empty FilterPlugin.ini into the source plugin
+            written.unlink()
+        config.chmod(0o777)  # folders under Documents can carry the read-only attribute, which blocks rmdir
+        config.rmdir()
     entries = tree(work / "RuvyxoTutorial", "RuvyxoTutorial")
     entries = {a: s for a, s in entries.items() if "/Intermediate/" not in a}
     entries.update(tree(UNREAL / "Binaries/ThirdParty", "RuvyxoTutorial/Binaries/ThirdParty"))
