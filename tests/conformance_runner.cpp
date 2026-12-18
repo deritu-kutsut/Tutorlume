@@ -1,6 +1,6 @@
 // Runs the conformance vectors in conformance/vectors against the C++ core and the simulated editor.
 // Any other implementation of the engine must produce the same observable results for the same vectors.
-#include "ruvyxo/tutorial/sim_editor.hpp"
+#include "tutorlume/tutorial/sim_editor.hpp"
 
 #include <algorithm>
 #include <filesystem>
@@ -9,7 +9,7 @@
 #include <memory>
 #include <sstream>
 
-using namespace ruvyxo::tutorial;
+using namespace tutorlume::tutorial;
 namespace fs = std::filesystem;
 
 namespace {

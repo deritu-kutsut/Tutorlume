@@ -1,5 +1,5 @@
 """Runs first-timeline through the real C core against a FAKE bridge, then with the bridge down.
-RUVYXO_TUTORIAL_LIB=<dll> python -I hosts/mine-imator/test_mine_imator_host.py"""
+TUTORLUME_TUTORIAL_LIB=<dll> python -I hosts/mine-imator/test_mine_imator_host.py"""
 import socket
 import sys
 from pathlib import Path

@@ -1,20 +1,20 @@
 # Unreal Engine host
 
-Editor plugin `RuvyxoTutorial` (module `RuvyxoTutorialEditor`, Win64). It loads the C++ core as `ruvyxo_tutorial.dll`
+Editor plugin `TutorlumeTutorial` (module `TutorlumeTutorialEditor`, Win64). It loads the C++ core as `tutorlume_tutorial.dll`
 (static CRT, C ABI only, so it never mixes with the engine's runtime) and answers the core's requests against the real
 editor: actors of the editor world (by label and class), their components, reflected properties, selection, undoable
 actions (`FScopedTransaction`).
 
-Install: copy `RuvyxoTutorial/` into `<Project>/Plugins/`, open the project, then **Tools > Ruvyxo Tutorials**.
-Tutorials come from `RuvyxoTutorial/Content/Tutorials/*.tutorial.json` and `<Project>/Content/Ruvyxo/Tutorials/`.
-Progress is saved in `<Project>/Saved/Ruvyxo/<tutorial id>.state.json`.
+Install: copy `TutorlumeTutorial/` into `<Project>/Plugins/`, open the project, then **Tools > Tutorlume Tutorials**.
+Tutorials come from `TutorlumeTutorial/Content/Tutorials/*.tutorial.json` and `<Project>/Content/Tutorlume/Tutorials/`.
+Progress is saved in `<Project>/Saved/Tutorlume/<tutorial id>.state.json`.
 
 ## Status (checked)
 - Builds with UnrealBuildTool on UE 5.8 (MSVC 14.44).
-- Automation test `Ruvyxo.Tutorial.FirstActor` passes in the headless editor: the tutorial runs to completion and the
+- Automation test `Tutorlume.Tutorial.FirstActor` passes in the headless editor: the tutorial runs to completion and the
   actor and its PointLightComponent really exist in the level afterwards.
 ```
-UnrealEditor-Cmd.exe <Project>.uproject -ExecCmds="Automation RunTests Ruvyxo.Tutorial; Quit" -nullrhi -unattended
+UnrealEditor-Cmd.exe <Project>.uproject -ExecCmds="Automation RunTests Tutorlume.Tutorial; Quit" -nullrhi -unattended
 ```
 
 ## Not verified / limits

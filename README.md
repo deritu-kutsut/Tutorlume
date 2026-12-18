@@ -1,4 +1,4 @@
-# Ruvyxo Tutorial Engine
+# Tutorlume
 
 Free, MIT licensed framework for **interactive in-editor tutorials** (GDTour style) that run in several engines from one declarative JSON file: step-by-step guidance, detection of what the learner does, **Show me**, **Do it for me**, branching and saved progress.
 
@@ -36,13 +36,13 @@ runtime.start();
 runtime.post({"editor.selection.changed", payload});       // forward editor events
 for (const UiCommand& c : runtime.tick()) render(c);       // draw what the core asks for
 ```
-From other languages use the C ABI in [ruvyxo_tutorial.h](core/include/ruvyxo/tutorial/ruvyxo_tutorial.h).
+From other languages use the C ABI in [tutorlume_tutorial.h](core/include/tutorlume/tutorial/tutorlume_tutorial.h).
 
 ## Documentation
 [Technical specification](docs/TECHNICAL_SPECIFICATION.md) · [Core contracts](docs/CORE_CONTRACTS.md) · [Element identification](docs/ELEMENT_IDENTIFICATION.md) · [Event model](docs/EVENT_MODEL.md) · [Action security](docs/ACTION_SECURITY.md) · [Compatibility](docs/COMPATIBILITY_POLICY.md) · [Conformance](docs/CONFORMANCE.md) · [Platform capabilities](docs/PLATFORM_CAPABILITIES.md) · [Decisions](docs/ARCHITECTURE_DECISIONS.md) · [Milestones](docs/MILESTONES.md)
 
 ## License
-MIT. Part of the Ruvyxo family, independent from Ruvyxo Effects.
+MIT.
 
 ## Packages
 

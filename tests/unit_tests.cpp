@@ -1,11 +1,11 @@
-#include "ruvyxo/tutorial/localization.hpp"
-#include "ruvyxo/tutorial/sim_editor.hpp"
+#include "tutorlume/tutorial/localization.hpp"
+#include "tutorlume/tutorial/sim_editor.hpp"
 
 #include <fstream>
 #include <iostream>
 #include <sstream>
 
-using namespace ruvyxo::tutorial;
+using namespace tutorlume::tutorial;
 
 static int g_failed = 0;
 static int g_passed = 0;

@@ -1,6 +1,6 @@
-# Ruvyxo Tutorial Engine - Technical specification (v0.1)
+# Tutorlume - Technical specification (v0.1)
 
-Ruvyxo Tutorial Engine (RTE) is a **free, MIT licensed** framework for building interactive, in-editor tutorials in the style of GDQuest's GDTour, for any editor or engine. It is independent from Ruvyxo Effects: it can teach Ruvyxo, but it does not depend on it.
+Tutorlume is a **free, MIT licensed** framework for building interactive, in-editor tutorials in the style of GDQuest's GDTour, for any editor or engine.
 
 ## Goals
 - Write a tutorial **once** as declarative JSON; every supported editor runs it.
@@ -17,7 +17,7 @@ Ruvyxo Tutorial Engine (RTE) is a **free, MIT licensed** framework for building 
 |---|---|
 | Core runtime (C++20): model, loader, state machine, events, conditions, action dispatcher, persistence | implemented, tested |
 | JSON Schema (`schemas/tutorial.schema.json`) | implemented, kept in sync with the loader by a test |
-| C ABI (`ruvyxo_tutorial.h`) for hosts written in C#, C++, Lua bridges | implemented, tested with a C host |
+| C ABI (`tutorlume_tutorial.h`) for hosts written in C#, C++, Lua bridges | implemented, tested with a C host |
 | Simulated editor + conformance vectors | implemented (20 vectors) |
 | Editor adapters (Unity, JasperEngine, Roblox, Unreal, Mine-imator) | **planned**, see `MILESTONES.md` |
 | Authoring tool (node editor + step editor) | **planned** |

@@ -25,7 +25,7 @@ def check_ui_table(table_path, english):
     table = load(table_path)
     strings = table["strings"]
     name = table_path.relative_to(root).as_posix()
-    if table["kind"] != "ui" or table_path.name != f"ruvyxo.{table['locale']}.ui.json":
+    if table["kind"] != "ui" or table_path.name != f"tutorlume.{table['locale']}.ui.json":
         failures.append(f"{name}: kind/locale do not match the file name")
     for key in sorted(set(english) ^ set(strings)):
         failures.append(f"{name}: key '{key}' is not in both the table and the English catalog")
@@ -34,14 +34,14 @@ def check_ui_table(table_path, english):
             failures.append(f"{name}: '{key}' uses different placeholders than English")
 
 
-english = load(ui_dir / "ruvyxo.en.ui.json")["strings"]
+english = load(ui_dir / "tutorlume.en.ui.json")["strings"]
 
 # Shipped tables: the English catalog and any translation an example adds.
 for table_path in sorted(ui_dir.glob("*.ui.json")):
     check_ui_table(table_path, english)
 
 # A copy of a table inside a host package must be identical to the one in examples/ui.
-for folder in ("hosts/unity/com.dalytria.ruvyxo.tutorial/Editor/Tutorials", "hosts/unreal/RuvyxoTutorial/Content/Tutorials"):
+for folder in ("hosts/unity/com.dalytria.tutorlume.tutorial/Editor/Tutorials", "hosts/unreal/TutorlumeTutorial/Content/Tutorials"):
     for copy in sorted((root / folder).glob("*.ui.json")):
         shipped = ui_dir / copy.name
         if not shipped.exists() or load(copy) != load(shipped):

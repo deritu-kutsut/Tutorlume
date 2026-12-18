@@ -1,5 +1,5 @@
 --!nocheck
--- Builds dist/RuvyxoTutorial.rbxmx (a Studio plugin) from ports/luau and hosts/roblox. From the repo root:
+-- Builds dist/TutorlumeTutorial.rbxmx (a Studio plugin) from ports/luau and hosts/roblox. From the repo root:
 --   lune run hosts/roblox/build
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
@@ -13,9 +13,9 @@ local function module(name, path)
 end
 
 local plugin = Instance.new("Script")
-plugin.Name = "RuvyxoTutorials"
+plugin.Name = "TutorlumeTutorials"
 plugin.Source = fs.readFile("hosts/roblox/src/Plugin.server.luau")
-module("RuvyxoTutorial", "ports/luau/RuvyxoTutorial.luau").Parent = plugin
+module("TutorlumeTutorial", "ports/luau/TutorlumeTutorial.luau").Parent = plugin
 module("StudioAdapter", "hosts/roblox/src/StudioAdapter.luau").Parent = plugin
 module("Controller", "hosts/roblox/src/Controller.luau").Parent = plugin
 module("Panel", "hosts/roblox/src/Panel.luau").Parent = plugin
@@ -59,5 +59,5 @@ for _, file in fs.readDir("examples/ui") do
 end
 
 fs.writeDir("dist")
-fs.writeFile("dist/RuvyxoTutorial.rbxmx", roblox.serializeModel({ plugin }, true))
-print("built dist/RuvyxoTutorial.rbxmx")
+fs.writeFile("dist/TutorlumeTutorial.rbxmx", roblox.serializeModel({ plugin }, true))
+print("built dist/TutorlumeTutorial.rbxmx")

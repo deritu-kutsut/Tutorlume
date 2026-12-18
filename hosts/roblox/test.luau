@@ -6,7 +6,7 @@ local fs = require("@lune/fs")
 local serde = require("@lune/serde")
 local roblox = require("@lune/roblox")
 local process = require("@lune/process")
-local Core = require("../../ports/luau/RuvyxoTutorial")
+local Core = require("../../ports/luau/TutorlumeTutorial")
 local Adapter = require("./src/StudioAdapter")
 local Controller = require("./src/Controller")
 local UiText = require("./src/UiText")
@@ -75,15 +75,15 @@ do
 	ws.Name = "Workspace"
 	local c = Controller.new({ core = Core, uiText = UiText, adapter = Adapter.new({ root = ws, selection = selection, newInstance = Instance.new }), store = pstore, json = json, systemLocale = "en-XA" })
 	-- Panel labels: English built in, translated from ui tables, and in sync with the shipped catalog.
-	local enDoc = serde.decode("json", fs.readFile("examples/ui/ruvyxo.en.ui.json"))
-	local xaDoc = serde.decode("json", fs.readFile("tests/fixtures/ui/ruvyxo.en-XA.ui.json"))
+	local enDoc = serde.decode("json", fs.readFile("examples/ui/tutorlume.en.ui.json"))
+	local xaDoc = serde.decode("json", fs.readFile("tests/fixtures/ui/tutorlume.en-XA.ui.json"))
 	local enFiles = {}
 	for _, file in fs.readDir("examples/ui") do table.insert(enFiles, file) end
-	check(#enFiles == 1 and enFiles[1] == "ruvyxo.en.ui.json", "only the English catalog is shipped")
+	check(#enFiles == 1 and enFiles[1] == "tutorlume.en.ui.json", "only the English catalog is shipped")
 	local same = true
 	for key, text in enDoc.strings do same = same and UiText.DEFAULTS[key] == text end
 	for key in UiText.DEFAULTS do same = same and enDoc.strings[key] ~= nil end
-	check(same, "built-in English labels match examples/ui/ruvyxo.en.ui.json")
+	check(same, "built-in English labels match examples/ui/tutorlume.en.ui.json")
 	local allKeys = true
 	for key in UiText.DEFAULTS do allKeys = allKeys and xaDoc.strings[key] ~= nil end
 	for key in xaDoc.strings do allKeys = allKeys and UiText.DEFAULTS[key] ~= nil end
@@ -99,7 +99,7 @@ do
 	check(c:load(doc, { ["en-XA"] = xa }), "loads with a string table")
 	check(c.view.title == "[XA] Create a part named Player", "auto language follows the editor locale (en-XA -> en-XA)")
 	c:setLanguage("default")
-	check(c.view.title == "Create a part named Player" and prefs["ruvyxo.language"] == "default", "default language shows the tutorial text and is saved")
+	check(c.view.title == "Create a part named Player" and prefs["tutorlume.language"] == "default", "default language shows the tutorial text and is saved")
 	c:setLanguage("en-XA")
 	c:doIt(function() return true end)
 	check(c.runtime:snapshot().step == "select-part", "a step was completed in the pseudo-locale")
@@ -107,9 +107,9 @@ do
 	c:setLanguage("default")
 	check(c.runtime:snapshot().step == "select-part" and c.view.title == "Select Player", "switching language keeps progress")
 	c:setLevel("advanced")
-	check(c.level == "advanced" and prefs["ruvyxo.level"] == "advanced" and c:setLevel("expert") == false, "level is validated and saved")
+	check(c.level == "advanced" and prefs["tutorlume.level"] == "advanced" and c:setLevel("expert") == false, "level is validated and saved")
 	c:setHints(false)
-	check(c.hints == false and prefs["ruvyxo.hints"] == false, "hints preference saved")
+	check(c.hints == false and prefs["tutorlume.hints"] == false, "hints preference saved")
 	local again = Controller.new({ core = Core, uiText = UiText, adapter = Adapter.new({ root = ws, selection = selection, newInstance = Instance.new }), store = pstore, json = json })
 	check(again.language == "default" and again.level == "advanced" and again.hints == false, "preferences are read back on the next session")
 end

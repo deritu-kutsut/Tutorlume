@@ -1,5 +1,5 @@
 --!nocheck
--- Ruvyxo Tutorial Engine - Roblox Studio host. Dock widget UI. Only runs inside Studio (uses Instance.new / plugin).
+-- Tutorlume - Roblox Studio host. Dock widget UI. Only runs inside Studio (uses Instance.new / plugin).
 local Panel = {}
 
 local ROW = 22

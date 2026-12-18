@@ -1,4 +1,4 @@
-// Ruvyxo Tutorial Authoring - document model and validator (no dependencies, runs in browsers and Node).
+// Tutorlume Tutorial Authoring - document model and validator (no dependencies, runs in browsers and Node).
 // The validator mirrors the core loader: same diagnostic codes, same rules.
 (function (root) {
   "use strict";
@@ -383,5 +383,5 @@
 
   const api = { UI_ENGLISH, LOCALE_PATTERN, newUi, validateUi, cleanUi, LEVELS, MESSAGE_KEYS, newStrings, validateStrings, setStepText, setTopText, translationProgress, cleanStrings, CATALOG, CAPABILITIES, CONDITIONS, newTutorial, newStep, newCondition, newAction, validate, edges, renameStep, removeStep, clean };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-  else root.RuvyxoModel = api;
+  else root.TutorlumeModel = api;
 })(typeof self !== "undefined" ? self : this);

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ruvyxo.dev/schemas/strings.schema.json",
-  "title": "Ruvyxo tutorial string table",
+  "$id": "https://tutorlume.dev/schemas/strings.schema.json",
+  "title": "Tutorlume tutorial string table",
   "type": "object",
   "required": [
     "schemaVersion",

@@ -1,6 +1,6 @@
-#include "ruvyxo/tutorial/sim_editor.hpp"
+#include "tutorlume/tutorial/sim_editor.hpp"
 
-namespace ruvyxo::tutorial {
+namespace tutorlume::tutorial {
 
 SimEditor::SimEditor() {
     for (const char* id : {"selection.read", "objects.inspect", "ui.highlight", "actions.execute", "events.subscribe"}) caps_[id] = Support::Native;
@@ -163,4 +163,4 @@ ActionResult SimEditor::execute(const ActionSpec& a) {
     return fail("unsupported action " + a.id);
 }
 
-} // namespace ruvyxo::tutorial
+} // namespace tutorlume::tutorial

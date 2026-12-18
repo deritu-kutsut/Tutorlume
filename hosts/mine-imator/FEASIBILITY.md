@@ -18,12 +18,12 @@ Source studied: `stuffbydavid/Mine-imator` (official repository, master `eda12dd
 ## Probe result (built and run)
 Mine-imator was built from source on Windows x64 (VS 2026, Strawberry Perl portable, MSYS2 base, Qt 5.15.19) and a ~100-line
 GML bridge was added (`bridge/`). **The running app answered `hello`, `capabilities`, `selection`, `resolve` and
-`execute` through the file transport** from the Ruvyxo client. Creating a character, selecting it and setting/reading `position.x` also worked in a later run (see `bridge/README.md`).
+`execute` through the file transport** from the Tutorlume client. Creating a character, selecting it and setting/reading `position.x` also worked in a later run (see `bridge/README.md`).
 A full unattended tutorial run is still unproven: the app later crashed on its own, idle, with the bridge disabled.
 
 ## Verdict
 Feasible, proven for the read path: it needs a patch of Mine-imator carrying a small bridge (poll a directory, dispatch the
-host requests onto timeline actions). Ruvyxo's side (client, protocol, both transports) is done and tested against a
+host requests onto timeline actions). Tutorlume's side (client, protocol, both transports) is done and tested against a
 simulated bridge. The Mine-imator side covers the read path only.
 
 ## Next steps (not done)

@@ -36,7 +36,7 @@ Each condition needs capabilities (for example `selection-matches` needs `select
 Capabilities: `selection.read, objects.inspect, ui.highlight, actions.execute, actions.undo, events.subscribe, ui.blocking, timeline.inspect`.
 
 ## C ABI
-`ruvyxo_tutorial.h`. The host implements one callback, `request(user, json) -> json`, answering `capabilities`, `resolve`, `selection`, `has_component`, `get_property`, `execute`. All output strings are owned by the library until the next call on the same handle. See `tests/c_abi_test.c` for a complete host.
+`tutorlume_tutorial.h`. The host implements one callback, `request(user, json) -> json`, answering `capabilities`, `resolve`, `selection`, `has_component`, `get_property`, `execute`. All output strings are owned by the library until the next call on the same handle. See `tests/c_abi_test.c` for a complete host.
 
 ## Versioning
 `schemaVersion` (document format), tutorial `version` (content), adapter version, `kCoreVersion`. They are independent; a tutorial keeps working when an adapter updates.

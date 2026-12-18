@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ruvyxo.dev/schemas/ui.schema.json",
-  "title": "Ruvyxo panel text table",
+  "$id": "https://tutorlume.dev/schemas/ui.schema.json",
+  "title": "Tutorlume panel text table",
   "description": "Translations of the labels the host panels show (buttons, progress, dialogs). English is built into each host.",
   "type": "object",
   "required": [

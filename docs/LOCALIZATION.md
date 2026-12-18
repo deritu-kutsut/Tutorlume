@@ -37,9 +37,9 @@ Example: `examples/levels.tutorial.json`. Tests: `rte_tests` (C++), `lune run po
 
 | Host | Where | Stored in | String tables from |
 | --- | --- | --- | --- |
-| Unity | Language / Level / Hints row at the top of Tools > Ruvyxo Tutorials | `EditorPrefs` | any `*.strings.json` in the project or packages |
-| Unreal | Language / Level combos and a Hints check box in the panel | per-project editor settings (`[Ruvyxo.Tutorial]`) | `Content/Tutorials` of the plugin and `Content/Ruvyxo/Tutorials` of the project |
-| Roblox Studio | Language / Level / Hints buttons at the top of the dock widget | `plugin:SetSetting` | `Strings` folder of the plugin (`<tutorial id>.<locale>` StringValues) and `ServerStorage.RuvyxoStrings` |
+| Unity | Language / Level / Hints row at the top of Tools > Tutorlume Tutorials | `EditorPrefs` | any `*.strings.json` in the project or packages |
+| Unreal | Language / Level combos and a Hints check box in the panel | per-project editor settings (`[Tutorlume.Tutorial]`) | `Content/Tutorials` of the plugin and `Content/Tutorlume/Tutorials` of the project |
+| Roblox Studio | Language / Level / Hints buttons at the top of the dock widget | `plugin:SetSetting` | `Strings` folder of the plugin (`<tutorial id>.<locale>` StringValues) and `ServerStorage.TutorlumeStrings` |
 | Jasper, Mine-imator (terminal) | `--language auto\|default\|<locale>`, `--level`, `--no-hints`, `--strings <dir>` | command line | `*.strings.json` next to the tutorial and each `--strings` folder |
 
 "Auto" follows the editor's language and negotiates with the tables found (`pt-BR` uses `pt`). "Tutorial's own text" is the language of the tutorial file.
@@ -48,12 +48,12 @@ Changing a preference in a panel re-applies it to the open tutorial and keeps it
 ## Panel labels
 
 Buttons, progress ("Step 2 of 5"), dialogs and terminal messages are translated by **UI tables** (kind `ui`, schema `schemas/ui.schema.json`):
-`examples/ui/ruvyxo.<locale>.ui.json` holds `{ "strings": { "<key>": "text with {0} placeholders" } }`. English is built into every host (and is
-`examples/ui/ruvyxo.en.ui.json`, the catalog of all keys); a table must translate every key and keep each key's `{n}` placeholders.
+`examples/ui/tutorlume.<locale>.ui.json` holds `{ "strings": { "<key>": "text with {0} placeholders" } }`. English is built into every host (and is
+`examples/ui/tutorlume.en.ui.json`, the catalog of all keys); a table must translate every key and keep each key's `{n}` placeholders.
 The language is the same preference as for tutorial texts: "Auto" follows the editor, a code picks that table, "Tutorial's own text" keeps English labels.
 Only the English catalog ships: Roblox reads the tables straight from `examples/ui` when building, and Unity and Unreal ship copies
 (`tests/check_ui_tables.py` checks they stay identical). The terminal hosts read `examples/ui` and any `--strings` folder.
-The host tests use a test-only `en-XA` label table under `tests/fixtures/ui` (`ruvyxo.en-XA.ui.json`, every label marked `[XA] `),
+The host tests use a test-only `en-XA` label table under `tests/fixtures/ui` (`tutorlume.en-XA.ui.json`, every label marked `[XA] `),
 never copied into a package folder; `tests/check_ui_tables.py` also checks it.
 
 ## Not done yet

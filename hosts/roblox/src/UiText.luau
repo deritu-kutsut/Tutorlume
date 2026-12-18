@@ -1,5 +1,5 @@
 --!nocheck
--- Ruvyxo Tutorial Engine - Roblox host. Panel labels: English built in, other languages from ui tables (kind "ui").
+-- Tutorlume - Roblox host. Panel labels: English built in, other languages from ui tables (kind "ui").
 local UiText = {}
 UiText.__index = UiText
 

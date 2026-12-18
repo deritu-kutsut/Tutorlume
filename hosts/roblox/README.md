@@ -1,14 +1,14 @@
 # Roblox Studio host
 
-A Studio plugin that runs Ruvyxo tutorials in a dock widget. The core is the Luau port in `ports/luau` (it passes the
+A Studio plugin that runs Tutorlume tutorials in a dock widget. The core is the Luau port in `ports/luau` (it passes the
 same 20 conformance vectors as the C++ core).
 
 Build and install:
 ```
-lune run hosts/roblox/build        # writes dist/RuvyxoTutorial.rbxmx
+lune run hosts/roblox/build        # writes dist/TutorlumeTutorial.rbxmx
 ```
-Copy `dist/RuvyxoTutorial.rbxmx` into Studio's plugins folder (Plugins tab > Plugins Folder), restart Studio, then use the
-**Ruvyxo** toolbar button. Your own tutorials: `StringValue`s holding the JSON under `ServerStorage.RuvyxoTutorials`.
+Copy `dist/TutorlumeTutorial.rbxmx` into Studio's plugins folder (Plugins tab > Plugins Folder), restart Studio, then use the
+**Tutorlume** toolbar button. Your own tutorials: `StringValue`s holding the JSON under `ServerStorage.TutorlumeTutorials`.
 Progress is kept per tutorial with `plugin:SetSetting`.
 
 Mapping: an object is a descendant of Workspace found by Name (and class); a "component" is a child instance

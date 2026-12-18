@@ -1,18 +1,18 @@
 # Mine-imator bridge patch (proof of concept)
 
-A GML script that implements the Ruvyxo bridge protocol (file transport) inside Mine-imator's own source.
+A GML script that implements the Tutorlume bridge protocol (file transport) inside Mine-imator's own source.
 Applies to `stuffbydavid/Mine-imator` master `eda12dd` (September 2026).
 
 ## Apply
-1. Copy `ruvyxo_bridge_step.gml` to `GmProject/scripts/ruvyxo_bridge_step/` and add the matching `.yy`:
-   `{"resourceType":"GMScript","resourceVersion":"1.0","name":"ruvyxo_bridge_step","isDnD":false,"isCompatibility":false,"parent":{"name":"App","path":"folders/Scripts/App.yy",},}`
+1. Copy `tutorlume_bridge_step.gml` to `GmProject/scripts/tutorlume_bridge_step/` and add the matching `.yy`:
+   `{"resourceType":"GMScript","resourceVersion":"1.0","name":"tutorlume_bridge_step","isDnD":false,"isCompatibility":false,"parent":{"name":"App","path":"folders/Scripts/App.yy",},}`
 2. Register it in `GmProject/Mine-imator.yyp` `resources`:
-   `{"id":{"name":"ruvyxo_bridge_step","path":"scripts/ruvyxo_bridge_step/ruvyxo_bridge_step.yy",},"order":9999,},`
-3. Call `ruvyxo_bridge_step()` at the top of `app_event_step()` (before `app_update_window()`).
+   `{"id":{"name":"tutorlume_bridge_step","path":"scripts/tutorlume_bridge_step/tutorlume_bridge_step.yy",},"order":9999,},`
+3. Call `tutorlume_bridge_step()` at the top of `app_event_step()` (before `app_update_window()`).
 4. Build as usual (`Setup.ps1 Release`; the build regenerates the C++ from the GML).
 
-The bridge is inactive unless `<app folder>/ruvyxo_bridge/enabled` exists. Then run
-`python mine_imator_host.py --tutorial first-timeline.tutorial.json --dir <app folder>/ruvyxo_bridge`.
+The bridge is inactive unless `<app folder>/tutorlume_bridge/enabled` exists. Then run
+`python mine_imator_host.py --tutorial first-timeline.tutorial.json --dir <app folder>/tutorlume_bridge`.
 
 ## What works (checked against a real build on Windows x64)
 `hello`, `capabilities`, `selection`, `resolve` (by timeline name), `has_component` (always false),

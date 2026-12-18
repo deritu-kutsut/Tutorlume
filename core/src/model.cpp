@@ -1,10 +1,10 @@
-#include "ruvyxo/tutorial/model.hpp"
+#include "tutorlume/tutorial/model.hpp"
 
 #include <algorithm>
 #include <cctype>
 #include <set>
 
-namespace ruvyxo::tutorial {
+namespace tutorlume::tutorial {
 
 const char* toString(Support s) {
     switch (s) {
@@ -331,4 +331,4 @@ std::optional<Tutorial> loadTutorial(std::string_view jsonText, Diagnostics& dia
     return loadTutorialDocument(*doc, diagnostics);
 }
 
-} // namespace ruvyxo::tutorial
+} // namespace tutorlume::tutorial

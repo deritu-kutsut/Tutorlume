@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ruvyxo Tutorial Engine - JasperEngine host (MCP-client adapter).
+"""Tutorlume - JasperEngine host (MCP-client adapter).
 
 Runs the C++ core through its C ABI and answers its questions by calling the tools of a running
 JasperEngine editor with `jasperengine-editor call --structured`. No third party packages.
@@ -59,7 +59,7 @@ def _key(name: str) -> str:
 
 
 class JasperAdapter:
-    """Implements the core's host requests (see ruvyxo_tutorial.h) on top of MCP tools."""
+    """Implements the core's host requests (see tutorlume_tutorial.h) on top of MCP tools."""
 
     def __init__(self, mcp: Any):
         self.mcp = mcp
@@ -185,15 +185,15 @@ class RteHost(ctypes.Structure):
 
 
 def find_library() -> str:
-    env = os.environ.get("RUVYXO_TUTORIAL_LIB")
+    env = os.environ.get("TUTORLUME_TUTORIAL_LIB")
     if env:
         return env
     root = Path(__file__).resolve().parents[2]
-    for candidate in ("build/ruvyxo_tutorial.dll", "build/libruvyxo_tutorial.so", "build/libruvyxo_tutorial.dylib",
-                      "build/Release/ruvyxo_tutorial.dll"):
+    for candidate in ("build/tutorlume_tutorial.dll", "build/libtutorlume_tutorial.so", "build/libtutorlume_tutorial.dylib",
+                      "build/Release/tutorlume_tutorial.dll"):
         if (root / candidate).exists():
             return str(root / candidate)
-    raise FileNotFoundError("ruvyxo_tutorial library not found; build the core or set RUVYXO_TUTORIAL_LIB")
+    raise FileNotFoundError("tutorlume_tutorial library not found; build the core or set TUTORLUME_TUTORIAL_LIB")
 
 
 class Session:
@@ -448,7 +448,7 @@ def run_terminal(session: Session, ask: Callable[[str], bool], poll: float = 1.0
 
 
 def main(argv: Optional[list[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description="Run a Ruvyxo tutorial against a JasperEngine editor.")
+    parser = argparse.ArgumentParser(description="Run a Tutorlume tutorial against a JasperEngine editor.")
     parser.add_argument("--tutorial", required=True)
     parser.add_argument("--editor", default="jasperengine-editor", help="path of the jasperengine-editor executable")
     parser.add_argument("--port", type=int, help="MCP port of the running editor")

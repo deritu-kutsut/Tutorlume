@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/deritu-kutsut/Ruvyxo-Tutorial-Engine/schemas/tutorial.schema.json",
-  "title": "Ruvyxo Tutorial",
+  "$id": "https://github.com/deritu-kutsut/Tutorlume/schemas/tutorial.schema.json",
+  "title": "Tutorlume Tutorial",
   "description": "Declarative, engine-independent tutorial definition. Tutorials are data, never code.",
   "type": "object",
   "required": [

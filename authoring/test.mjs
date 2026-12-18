@@ -11,7 +11,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // 1) Every shipped tutorial validates clean.
 const docs = [];
 docs.push(["examples/first-object", JSON.parse(fs.readFileSync(path.join(root, "examples/first-object.tutorial.json"), "utf8"))]);
-docs.push(["unreal/first-actor", JSON.parse(fs.readFileSync(path.join(root, "hosts/unreal/RuvyxoTutorial/Content/Tutorials/first-actor.tutorial.json"), "utf8"))]);
+docs.push(["unreal/first-actor", JSON.parse(fs.readFileSync(path.join(root, "hosts/unreal/TutorlumeTutorial/Content/Tutorials/first-actor.tutorial.json"), "utf8"))]);
 for (const f of fs.readdirSync(path.join(root, "conformance/vectors"))) {
   const v = JSON.parse(fs.readFileSync(path.join(root, "conformance/vectors", f), "utf8"));
   if (v.tutorial) docs.push(["vector/" + f, v.tutorial]);
@@ -61,9 +61,9 @@ fresh.steps = { ghost: { title: "x" }, "add-component": { title: "" } };
 assert.deepEqual(Object.keys(M.cleanStrings(fresh).steps || {}), ["ghost"], "clean drops empty entries and keeps the rest");
 // 5) Panel-label tables.
 const uiDir = path.join(root, "examples/ui");
-assert.deepEqual(M.UI_ENGLISH, JSON.parse(fs.readFileSync(path.join(uiDir, "ruvyxo.en.ui.json"), "utf8")).strings, "built-in catalog matches the English table");
-assert.deepEqual(fs.readdirSync(uiDir), ["ruvyxo.en.ui.json"], "only the English catalog is shipped");
-const xaUi = JSON.parse(fs.readFileSync(path.join(root, "tests/fixtures/ui/ruvyxo.en-XA.ui.json"), "utf8"));
+assert.deepEqual(M.UI_ENGLISH, JSON.parse(fs.readFileSync(path.join(uiDir, "tutorlume.en.ui.json"), "utf8")).strings, "built-in catalog matches the English table");
+assert.deepEqual(fs.readdirSync(uiDir), ["tutorlume.en.ui.json"], "only the English catalog is shipped");
+const xaUi = JSON.parse(fs.readFileSync(path.join(root, "tests/fixtures/ui/tutorlume.en-XA.ui.json"), "utf8"));
 assert.deepEqual(M.validateUi(xaUi), [], "the en-XA labels are complete");
 assert.deepEqual(Object.keys(xaUi.strings).sort(), Object.keys(M.UI_ENGLISH).sort(), "the en-XA table holds every label");
 for (const [key, text] of Object.entries(xaUi.strings)) assert.ok(text.startsWith("[XA] "), `${key}: ${text}`);

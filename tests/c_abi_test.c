@@ -1,5 +1,5 @@
 /* Drives the C ABI with a tiny fake editor written in plain C, then checks the tutorial completes. */
-#include "ruvyxo/tutorial/ruvyxo_tutorial.h"
+#include "tutorlume/tutorial/tutorlume_tutorial.h"
 
 #include <stdio.h>
 #include <stdlib.h>

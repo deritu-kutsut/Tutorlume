@@ -1,7 +1,7 @@
-// Ruvyxo Tutorial Author - UI. Edits a tutorial document; node positions live in localStorage (never in the file).
+// Tutorlume Tutorial Author - UI. Edits a tutorial document; node positions live in localStorage (never in the file).
 (function () {
   "use strict";
-  const M = window.RuvyxoModel;
+  const M = window.TutorlumeModel;
   const $ = (id) => document.getElementById(id);
   const state = { doc: null, sel: null, layout: {}, showJson: false, strings: {}, locale: "" }; // strings: locale -> string table
 
@@ -17,13 +17,13 @@
   }
 
   // ---- persistence -------------------------------------------------------------------------
-  const layoutKey = () => "ruvyxo.layout." + (state.doc.id || "");
+  const layoutKey = () => "tutorlume.layout." + (state.doc.id || "");
   function loadLayout() { try { state.layout = JSON.parse(localStorage.getItem(layoutKey()) || "{}"); } catch { state.layout = {}; } }
-  const stringsKey = () => "ruvyxo.strings." + (state.doc.id || "");
+  const stringsKey = () => "tutorlume.strings." + (state.doc.id || "");
   function loadStrings() { try { state.strings = JSON.parse(localStorage.getItem(stringsKey()) || "{}"); } catch { state.strings = {}; } state.locale = ""; }
   function saveDraft() {
     try {
-      localStorage.setItem("ruvyxo.draft", JSON.stringify(state.doc)); localStorage.setItem(layoutKey(), JSON.stringify(state.layout));
+      localStorage.setItem("tutorlume.draft", JSON.stringify(state.doc)); localStorage.setItem(layoutKey(), JSON.stringify(state.layout));
       localStorage.setItem(stringsKey(), JSON.stringify(state.strings));
     } catch { /* storage may be off */ }
   }
@@ -249,8 +249,8 @@
 
   // ---- panel labels (kind "ui"), independent of the open tutorial ---------------------------------
   const ui = { tables: {}, locale: "" };
-  try { ui.tables = JSON.parse(localStorage.getItem("ruvyxo.ui") || "{}"); } catch { /* storage may be off */ }
-  const saveUiDraft = () => { try { localStorage.setItem("ruvyxo.ui", JSON.stringify(ui.tables)); } catch { /* storage may be off */ } };
+  try { ui.tables = JSON.parse(localStorage.getItem("tutorlume.ui") || "{}"); } catch { /* storage may be off */ }
+  const saveUiDraft = () => { try { localStorage.setItem("tutorlume.ui", JSON.stringify(ui.tables)); } catch { /* storage may be off */ } };
 
   function addUiLocale(code) {
     if (!M.LOCALE_PATTERN.test(code || "")) return false;
@@ -266,7 +266,7 @@
     const summary = h("p", { style: "color:var(--dim)" });
     const save = h("button", { onclick: () => {
       const blob = new Blob([JSON.stringify(M.cleanUi(table), null, 2) + "\n"], { type: "application/json" });
-      const a = h("a", { href: URL.createObjectURL(blob), download: `ruvyxo.${ui.locale}.ui.json` }); a.click(); URL.revokeObjectURL(a.href);
+      const a = h("a", { href: URL.createObjectURL(blob), download: `tutorlume.${ui.locale}.ui.json` }); a.click(); URL.revokeObjectURL(a.href);
     } }, "Save labels");
     dlg.append(h("h2", {}, "Panel labels"), h("div", { class: "row" }, select,
       h("button", { onclick: () => { const code = (prompt("Language code (for example fr, pt-BR, de):") || "").trim(); if (code && !addUiLocale(code)) alert("Not a valid language code."); } }, "+ Language"),
@@ -376,6 +376,6 @@
     ]; setDoc(d);
   };
 
-  try { setDoc(JSON.parse(localStorage.getItem("ruvyxo.draft")) || M.newTutorial()); } catch { setDoc(M.newTutorial()); }
+  try { setDoc(JSON.parse(localStorage.getItem("tutorlume.draft")) || M.newTutorial()); } catch { setDoc(M.newTutorial()); }
   window.__author = { state, ui, addUiLocale, setDoc, addLocale, openFiles, validate: () => M.validate(state.doc), exportJson: () => JSON.stringify(M.clean(state.doc), null, 2) };
 })();

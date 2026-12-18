@@ -4,7 +4,7 @@
 local fs = require("@lune/fs")
 local serde = require("@lune/serde")
 local process = require("@lune/process")
-local Core = require("./RuvyxoTutorial")
+local Core = require("./TutorlumeTutorial")
 
 local VECTORS = "conformance/vectors"
 local files = fs.readDir(VECTORS)

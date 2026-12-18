@@ -1,0 +1,10 @@
+{
+  "name": "com.dalytria.tutorlume.tutorial",
+  "version": "0.1.0",
+  "displayName": "Tutorlume",
+  "description": "Interactive in-editor tutorials (step detection, Show me, Do it for me) driven by declarative JSON. Free, MIT.",
+  "unity": "2021.3",
+  "license": "MIT",
+  "author": { "name": "Dalytria Studio" },
+  "keywords": ["tutorial", "editor", "onboarding"]
+}

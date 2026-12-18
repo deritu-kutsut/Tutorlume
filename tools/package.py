@@ -24,10 +24,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "dist" / "release"
-UNITY = ROOT / "hosts/unity/com.dalytria.ruvyxo.tutorial"
-UNREAL = ROOT / "hosts/unreal/RuvyxoTutorial"
+UNITY = ROOT / "hosts/unity/com.dalytria.tutorlume.tutorial"
+UNREAL = ROOT / "hosts/unreal/TutorlumeTutorial"
 NATIVES = [UNITY / "Editor/Plugins" / p for p in (
-    "Windows/x86_64/ruvyxo_tutorial.dll", "Linux/x86_64/libruvyxo_tutorial.so", "macOS/libruvyxo_tutorial.dylib")]
+    "Windows/x86_64/tutorlume_tutorial.dll", "Linux/x86_64/libtutorlume_tutorial.so", "macOS/libtutorlume_tutorial.dylib")]
 VERSION = json.loads((UNITY / "package.json").read_text(encoding="utf-8"))["version"]
 STAMP = (2026, 1, 1, 0, 0, 0)  # fixed, so the same sources give the same archive
 
@@ -72,9 +72,9 @@ def write_zip(name: str, entries: dict, readme: str = "") -> Path:
 
 def unity() -> Path:
     """A UPM tarball: Package Manager > + > Add package from tarball."""
-    target = OUT / f"com.dalytria.ruvyxo.tutorial-{VERSION}.tgz"
+    target = OUT / f"com.dalytria.tutorlume.tutorial-{VERSION}.tgz"
     entries = tree(UNITY, "package")
-    leaked = [a for a in entries if "tests/fixtures" in a or ".es." in a or a.endswith(".es") or (a.endswith(".ui.json") and not a.endswith("/ruvyxo.en.ui.json"))]
+    leaked = [a for a in entries if "tests/fixtures" in a or ".es." in a or a.endswith(".es") or (a.endswith(".ui.json") and not a.endswith("/tutorlume.en.ui.json"))]
     if leaked:
         sys.exit(f"unity: test fixtures and non-English tables are never packaged: {', '.join(sorted(leaked))}")
     buffer = io.BytesIO()
@@ -92,24 +92,24 @@ def unreal(engine: Path) -> Path:
     """Precompiled for one engine version, so Blueprint-only projects can use it."""
     build = json.loads((engine / "Engine/Build/Build.version").read_text(encoding="utf-8"))
     version = f"{build['MajorVersion']}.{build['MinorVersion']}"
-    work = Path(tempfile.mkdtemp(prefix="ruvyxo-ue-"))  # outside the repository: UAT deletes folders in it
+    work = Path(tempfile.mkdtemp(prefix="tutorlume-ue-"))  # outside the repository: UAT deletes folders in it
     config = UNREAL / "Config"
     had_config = config.exists()
     subprocess.run([str(engine / "Engine/Build/BatchFiles/RunUAT.bat"), "BuildPlugin",
-                    f"-Plugin={UNREAL / 'RuvyxoTutorial.uplugin'}", f"-Package={work / 'RuvyxoTutorial'}",
+                    f"-Plugin={UNREAL / 'TutorlumeTutorial.uplugin'}", f"-Package={work / 'TutorlumeTutorial'}",
                     "-TargetPlatforms=Win64", "-Rocket"], check=True)
     if not had_config and config.is_dir():
         for written in config.iterdir():  # UAT writes an empty FilterPlugin.ini into the source plugin
             written.unlink()
         config.chmod(0o777)  # folders under Documents can carry the read-only attribute, which blocks rmdir
         config.rmdir()
-    entries = tree(work / "RuvyxoTutorial", "RuvyxoTutorial")
+    entries = tree(work / "TutorlumeTutorial", "TutorlumeTutorial")
     entries = {a: s for a, s in entries.items() if "/Intermediate/" not in a}
-    entries.update(tree(UNREAL / "Binaries/ThirdParty", "RuvyxoTutorial/Binaries/ThirdParty"))
-    target = write_zip(f"ruvyxo-unreal-{version}-win64-{VERSION}", entries, f"""Ruvyxo Tutorials {VERSION} for Unreal Engine {version} (Windows 64-bit)
+    entries.update(tree(UNREAL / "Binaries/ThirdParty", "TutorlumeTutorial/Binaries/ThirdParty"))
+    target = write_zip(f"tutorlume-unreal-{version}-win64-{VERSION}", entries, f"""Tutorlume Tutorials {VERSION} for Unreal Engine {version} (Windows 64-bit)
 
-1. Copy the RuvyxoTutorial folder into <YourProject>/Plugins/.
-2. Open the project, then Tools > Ruvyxo Tutorials.
+1. Copy the TutorlumeTutorial folder into <YourProject>/Plugins/.
+2. Open the project, then Tools > Tutorlume Tutorials.
 """)
     shutil.rmtree(work, ignore_errors=True)
     return target
@@ -117,10 +117,10 @@ def unreal(engine: Path) -> Path:
 
 def roblox() -> Path:
     subprocess.run(["lune", "run", "hosts/roblox/build"], cwd=ROOT, check=True)
-    return write_zip(f"ruvyxo-roblox-{VERSION}", {"RuvyxoTutorial.rbxmx": ROOT / "dist/RuvyxoTutorial.rbxmx"}, f"""Ruvyxo Tutorials {VERSION} for Roblox Studio
+    return write_zip(f"tutorlume-roblox-{VERSION}", {"TutorlumeTutorial.rbxmx": ROOT / "dist/TutorlumeTutorial.rbxmx"}, f"""Tutorlume Tutorials {VERSION} for Roblox Studio
 
-1. In Studio: Plugins tab > Plugins Folder. Copy RuvyxoTutorial.rbxmx there.
-2. Restart Studio and use the Ruvyxo toolbar button.
+1. In Studio: Plugins tab > Plugins Folder. Copy TutorlumeTutorial.rbxmx there.
+2. Restart Studio and use the Tutorlume toolbar button.
 """)
 
 
@@ -135,7 +135,7 @@ def core_client_files() -> dict[str, Path]:
 def jasper() -> Path:
     entries = core_client_files()
     entries.update(files("hosts/jasper/README.md"))
-    return write_zip(f"ruvyxo-jasper-{VERSION}", entries, f"""Ruvyxo Tutorials {VERSION} for JasperEngine (needs Python 3.9 or newer)
+    return write_zip(f"tutorlume-jasper-{VERSION}", entries, f"""Tutorlume Tutorials {VERSION} for JasperEngine (needs Python 3.9 or newer)
 
 Open your project in the editor with its MCP server on:
     jasperengine-editor-cmd --mcp-port 47615
@@ -149,7 +149,7 @@ Details and limits: hosts/jasper/README.md
 def mine_imator() -> Path:
     entries = core_client_files()
     entries.update(tree(ROOT / "hosts/mine-imator", "hosts/mine-imator"))
-    return write_zip(f"ruvyxo-mine-imator-experimental-{VERSION}", entries, f"""Ruvyxo Tutorials {VERSION} for Mine-imator (EXPERIMENTAL, needs Python 3.9 or newer)
+    return write_zip(f"tutorlume-mine-imator-experimental-{VERSION}", entries, f"""Tutorlume Tutorials {VERSION} for Mine-imator (EXPERIMENTAL, needs Python 3.9 or newer)
 
 Mine-imator has no plugin API: this needs a patched build with the bridge in hosts/mine-imator/bridge/.
 Read hosts/mine-imator/README.md first.
@@ -158,7 +158,7 @@ Read hosts/mine-imator/README.md first.
 
 def authoring() -> Path:
     entries = {f"authoring/{n}": ROOT / "authoring" / n for n in ("index.html", "app.js", "model.js", "README.md")}
-    return write_zip(f"ruvyxo-authoring-{VERSION}", entries, f"""Ruvyxo authoring tool {VERSION}
+    return write_zip(f"tutorlume-authoring-{VERSION}", entries, f"""Tutorlume authoring tool {VERSION}
 
 Open authoring/index.html in a web browser. It runs locally; nothing is uploaded.
 """)

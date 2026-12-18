@@ -1,5 +1,5 @@
 """Checks that the authoring validator and the C++ core agree on which documents are valid and why.
-Run from the repo root: RUVYXO_TUTORIAL_LIB=<dll> python -I authoring/parity_test.py"""
+Run from the repo root: TUTORLUME_TUTORIAL_LIB=<dll> python -I authoring/parity_test.py"""
 import json
 import subprocess
 import sys

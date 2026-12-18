@@ -4,7 +4,7 @@
 local fs = require("@lune/fs")
 local serde = require("@lune/serde")
 local process = require("@lune/process")
-local Core = require("./RuvyxoTutorial")
+local Core = require("./TutorlumeTutorial")
 
 local failed = 0
 local function check(cond, label)

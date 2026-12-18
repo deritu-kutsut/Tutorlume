@@ -14,4 +14,4 @@
 
 **ADR-007 - Honest capability degradation.** Missing capability → manual confirmation, never a silent pass.
 
-**ADR-008 - License: MIT, free to use.** Independent from Ruvyxo Effects (which keeps its own license).
+**ADR-008 - License: MIT, free to use.**

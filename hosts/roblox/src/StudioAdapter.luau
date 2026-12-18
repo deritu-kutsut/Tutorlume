@@ -1,5 +1,5 @@
 --!nocheck
--- Ruvyxo Tutorial Engine - Roblox Studio host. Answers the core's editor requests against the DataModel.
+-- Tutorlume - Roblox Studio host. Answers the core's editor requests against the DataModel.
 -- Everything Studio-specific comes in through `env`, so the adapter can be tested under Lune:
 --   env.root       the Instance whose descendants tutorials may touch (Workspace)
 --   env.selection  { Get = function() -> {Instance}, Set = function({Instance}), Changed = signal? }
@@ -162,7 +162,7 @@ function Adapter:execute(action)
 			end
 			parent = nextParent
 		end
-		waypoint("Ruvyxo: create folder")
+		waypoint("Tutorlume: create folder")
 		return ok()
 	end
 	if id == "editor.create_object" then
@@ -172,7 +172,7 @@ function Adapter:execute(action)
 		if not created then return fail("unknown class '" .. tostring(className) .. "'") end
 		inst.Name = args.name
 		inst.Parent = env.root
-		waypoint("Ruvyxo: create object")
+		waypoint("Tutorlume: create object")
 		return ok()
 	end
 
@@ -191,7 +191,7 @@ function Adapter:execute(action)
 		local created, child = pcall(self:factory(), args.component)
 		if not created then return fail("unknown component '" .. tostring(args.component) .. "'") end
 		child.Parent = inst
-		waypoint("Ruvyxo: add component")
+		waypoint("Tutorlume: add component")
 		return ok()
 	end
 	if id == "editor.set_property" then
@@ -202,7 +202,7 @@ function Adapter:execute(action)
 		if not read then return fail("property '" .. tostring(args.property) .. "' not found") end
 		local wrote, err = pcall(function() target[args.property] = convert(current, args.value) end)
 		if not wrote then return fail("could not set '" .. args.property .. "': " .. tostring(err)) end
-		waypoint("Ruvyxo: set property")
+		waypoint("Tutorlume: set property")
 		return ok()
 	end
 	return fail(id .. " is not supported by the Studio host")

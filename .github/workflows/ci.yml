@@ -28,10 +28,10 @@ jobs:
         include:
           - name: linux-x86_64
             os: ubuntu-22.04 # older glibc, so the library also loads on older distributions
-            library: libruvyxo_tutorial.so
+            library: libtutorlume_tutorial.so
           - name: macos-universal
             os: macos-latest
-            library: libruvyxo_tutorial.dylib
+            library: libtutorlume_tutorial.dylib
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -42,7 +42,7 @@ jobs:
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure
       - name: Run a tutorial through the shared library (C ABI)
-        run: RUVYXO_TUTORIAL_LIB="$PWD/build/${{ matrix.library }}" python3 hosts/jasper/test_jasper_host.py
+        run: TUTORLUME_TUTORIAL_LIB="$PWD/build/${{ matrix.library }}" python3 hosts/jasper/test_jasper_host.py
       - name: Show architectures and dependencies
         run: |
           file build/${{ matrix.library }}

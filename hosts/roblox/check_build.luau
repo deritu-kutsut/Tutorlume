@@ -1,11 +1,11 @@
 --!nocheck
--- Compiles every script of dist/RuvyxoTutorial.rbxmx (syntax check; Studio-only globals are not resolved).
+-- Compiles every script of dist/TutorlumeTutorial.rbxmx (syntax check; Studio-only globals are not resolved).
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 local luau = require("@lune/luau")
 local process = require("@lune/process")
 
-local model = roblox.deserializeModel(fs.readFile("dist/RuvyxoTutorial.rbxmx"))
+local model = roblox.deserializeModel(fs.readFile("dist/TutorlumeTutorial.rbxmx"))
 local root = model[1]
 local bad, count = 0, 0
 local function visit(inst)

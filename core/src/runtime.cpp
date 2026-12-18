@@ -1,7 +1,7 @@
-#include "ruvyxo/tutorial/runtime.hpp"
-#include "ruvyxo/tutorial/localization.hpp"
+#include "tutorlume/tutorial/runtime.hpp"
+#include "tutorlume/tutorial/localization.hpp"
 
-namespace ruvyxo::tutorial {
+namespace tutorlume::tutorial {
 
 const char* toString(SessionState s) {
     switch (s) {
@@ -329,7 +329,7 @@ void Runtime::skip() {
 
 json::Value Runtime::save() const {
     json::Value v = json::Value::object();
-    v.set("format", "ruvyxo.tutorial.state");
+    v.set("format", "tutorlume.tutorial.state");
     v.set("version", 1);
     v.set("tutorialId", tutorial_.id);
     v.set("tutorialVersion", tutorial_.version);
@@ -342,7 +342,7 @@ json::Value Runtime::save() const {
 }
 
 bool Runtime::restore(const json::Value& state) {
-    if (state.getString("format") != "ruvyxo.tutorial.state" || state.getString("tutorialId") != tutorial_.id) {
+    if (state.getString("format") != "tutorlume.tutorial.state" || state.getString("tutorialId") != tutorial_.id) {
         diagnostics_.error("persistence.mismatch", "", "the saved state belongs to a different tutorial");
         return false;
     }
@@ -400,4 +400,4 @@ bool Runtime::localize(const json::Value& strings) {
     return applyStrings(tutorial_, strings, diagnostics_);
 }
 
-} // namespace ruvyxo::tutorial
+} // namespace tutorlume::tutorial

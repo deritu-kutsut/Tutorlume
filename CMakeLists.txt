@@ -1,5 +1,5 @@
 ﻿cmake_minimum_required(VERSION 3.20)
-project(ruvyxo_tutorial_engine VERSION 0.1.0 LANGUAGES C CXX)
+project(tutorlume_tutorial_engine VERSION 0.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -12,15 +12,15 @@ set(RTE_SOURCES core/src/model.cpp core/src/runtime.cpp core/src/localization.cp
 add_library(rte_core STATIC ${RTE_SOURCES})
 target_include_directories(rte_core PUBLIC core/include)
 
-add_library(ruvyxo_tutorial SHARED ${RTE_SOURCES})
-target_include_directories(ruvyxo_tutorial PUBLIC core/include)
-target_compile_definitions(ruvyxo_tutorial PRIVATE RTE_SHARED RTE_BUILDING)
-set_property(TARGET ruvyxo_tutorial PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded") # no VC runtime needed next to the DLL
+add_library(tutorlume_tutorial SHARED ${RTE_SOURCES})
+target_include_directories(tutorlume_tutorial PUBLIC core/include)
+target_compile_definitions(tutorlume_tutorial PRIVATE RTE_SHARED RTE_BUILDING)
+set_property(TARGET tutorlume_tutorial PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded") # no VC runtime needed next to the DLL
 if(UNIX AND NOT APPLE)
-  target_link_options(ruvyxo_tutorial PRIVATE -static-libstdc++ -static-libgcc) # same idea for the .so
+  target_link_options(tutorlume_tutorial PRIVATE -static-libstdc++ -static-libgcc) # same idea for the .so
 endif()
 
-foreach(target rte_core ruvyxo_tutorial)
+foreach(target rte_core tutorlume_tutorial)
   if(MSVC)
     target_compile_options(${target} PRIVATE /W4 /WX /permissive-)
   else()
@@ -36,7 +36,7 @@ if(RTE_BUILD_TESTS)
   add_executable(rte_conformance tests/conformance_runner.cpp)
   target_link_libraries(rte_conformance PRIVATE rte_core)
   add_executable(rte_c_abi_test tests/c_abi_test.c)
-  target_link_libraries(rte_c_abi_test PRIVATE ruvyxo_tutorial)
+  target_link_libraries(rte_c_abi_test PRIVATE tutorlume_tutorial)
   target_compile_definitions(rte_c_abi_test PRIVATE RTE_SHARED)
   add_test(NAME unit COMMAND rte_tests)
   add_test(NAME conformance COMMAND rte_conformance ${CMAKE_CURRENT_SOURCE_DIR}/conformance/vectors)

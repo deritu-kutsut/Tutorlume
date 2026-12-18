@@ -1,4 +1,4 @@
-# Ruvyxo Tutorial Author
+# Tutorlume Tutorial Author
 
 Visual editor for `.tutorial.json` files. One static page, no build step, no dependencies, works offline.
 
@@ -14,14 +14,14 @@ Open `index.html` in a browser (or serve the folder: `python -m http.server`).
   runtime messages. The graph shows translated titles, the header shows how many texts are done, and problems from the string table are listed with their `l10n.*` codes.
   "Save strings" writes `<id>.<locale>.strings.json`; "Open…" accepts a tutorial and several string tables at once.
 - **Panel labels**: the header button opens the translation table for the host panels' own buttons and messages (`kind: ui`).
-  Each row shows the English text; empty rows stay in English; wrong `{0}` placeholders are flagged and block saving. "Save labels" writes `ruvyxo.<locale>.ui.json`.
+  Each row shows the English text; empty rows stay in English; wrong `{0}` placeholders are flagged and block saving. "Save labels" writes `tutorlume.<locale>.ui.json`.
 - **Problems**: live validation with the core's diagnostic codes; click one to jump to the step.
 - **Open / Save**: reads and writes plain `*.tutorial.json`; empty optional fields are dropped.
 
 ## Tests
 ```
 node authoring/test.mjs                                   # model + validator, shipped tutorials stay valid
-RUVYXO_TUTORIAL_LIB=<dll> python -I authoring/parity_test.py   # validator vs the C++ core: same verdict and codes (tutorials and string tables)
+TUTORLUME_TUTORIAL_LIB=<dll> python -I authoring/parity_test.py   # validator vs the C++ core: same verdict and codes (tutorials and string tables)
 ```
 
 ## Not done yet

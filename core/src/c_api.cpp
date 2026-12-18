@@ -1,10 +1,10 @@
-#include "ruvyxo/tutorial/ruvyxo_tutorial.h"
-#include "ruvyxo/tutorial/runtime.hpp"
-#include "ruvyxo/tutorial/localization.hpp"
+#include "tutorlume/tutorial/tutorlume_tutorial.h"
+#include "tutorlume/tutorial/runtime.hpp"
+#include "tutorlume/tutorial/localization.hpp"
 
 #include <memory>
 
-using namespace ruvyxo::tutorial;
+using namespace tutorlume::tutorial;
 
 namespace {
 

@@ -1,10 +1,10 @@
-#include "ruvyxo/tutorial/localization.hpp"
+#include "tutorlume/tutorial/localization.hpp"
 
 #include <algorithm>
 #include <cctype>
 #include <set>
 
-namespace ruvyxo::tutorial {
+namespace tutorlume::tutorial {
 
 namespace {
 
@@ -79,4 +79,4 @@ std::string chooseLocale(const std::string& requested, const std::vector<std::st
     return fallback;
 }
 
-} // namespace ruvyxo::tutorial
+} // namespace tutorlume::tutorial

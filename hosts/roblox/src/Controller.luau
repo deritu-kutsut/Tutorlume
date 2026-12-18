@@ -1,22 +1,22 @@
 --!nocheck
--- Ruvyxo Tutorial Engine - Roblox Studio host. UI-agnostic driver: owns the runtime, drains editor events,
+-- Tutorlume - Roblox Studio host. UI-agnostic driver: owns the runtime, drains editor events,
 -- turns the core's UI commands into plain view state and persists progress.
---   deps.core      RuvyxoTutorial module        deps.adapter  StudioAdapter instance
+--   deps.core      TutorlumeTutorial module        deps.adapter  StudioAdapter instance
 --   deps.store     { get(key), set(key, value) } (plugin:GetSetting / SetSetting)
 --   deps.json      { encode(table), decode(string) }
 --   deps.uiText    UiText module (panel labels)
 --   deps.uiTables  optional { [locale] = { key = text } } panel label translations (see UiText)
 --   deps.systemLocale  optional editor language code (e.g. StudioService.StudioLocaleId), used by the "auto" language
--- Learner preferences (language, level, hints) are stored under ruvyxo.language / ruvyxo.level / ruvyxo.hints.
+-- Learner preferences (language, level, hints) are stored under tutorlume.language / tutorlume.level / tutorlume.hints.
 local Controller = {}
 Controller.__index = Controller
 
 function Controller.new(deps)
-	local hints = deps.store.get("ruvyxo.hints")
+	local hints = deps.store.get("tutorlume.hints")
 	return setmetatable({
 		core = deps.core, UiText = deps.uiText, adapter = deps.adapter, store = deps.store, json = deps.json, systemLocale = deps.systemLocale,
-		language = deps.store.get("ruvyxo.language") or "auto", -- "auto", "default" (the tutorial's own text) or a locale code
-		level = deps.store.get("ruvyxo.level") or "beginner",
+		language = deps.store.get("tutorlume.language") or "auto", -- "auto", "default" (the tutorial's own text) or a locale code
+		level = deps.store.get("tutorlume.level") or "beginner",
 		hints = hints ~= false,
 		tables = {}, uiTables = deps.uiTables or {},
 		runtime = nil, doc = nil,
@@ -25,7 +25,7 @@ function Controller.new(deps)
 	}, Controller)
 end
 
-function Controller:stateKey() return "ruvyxo.state." .. self.doc.id end
+function Controller:stateKey() return "tutorlume.state." .. self.doc.id end
 
 -- The locale whose string table applies, or nil for the tutorial's own text.
 function Controller:effectiveLocale()
@@ -79,21 +79,21 @@ end
 
 function Controller:setLanguage(code)
 	self.language = code
-	self.store.set("ruvyxo.language", code)
+	self.store.set("tutorlume.language", code)
 	self:reload()
 end
 
 function Controller:setLevel(level)
 	if level ~= "beginner" and level ~= "intermediate" and level ~= "advanced" then return false end
 	self.level = level
-	self.store.set("ruvyxo.level", level)
+	self.store.set("tutorlume.level", level)
 	self:reload()
 	return true
 end
 
 function Controller:setHints(on)
 	self.hints = on == true
-	self.store.set("ruvyxo.hints", self.hints)
+	self.store.set("tutorlume.hints", self.hints)
 	self:reload()
 end
 

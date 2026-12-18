@@ -2,7 +2,7 @@
 
 The fake follows the response shapes of a real editor (find_entities -> {entities:[{id,name}]}, get_selection,
 get_entity -> {components:{name:{prop:value}}} with lowercase component names). It proves the wiring without one.
-Usage: RUVYXO_TUTORIAL_LIB=<path to ruvyxo_tutorial.dll> python -I test_jasper_host.py
+Usage: TUTORLUME_TUTORIAL_LIB=<path to tutorlume_tutorial.dll> python -I test_jasper_host.py
 """
 import json
 import sys
@@ -100,9 +100,9 @@ def main():
     # Terminal labels: built-in English matches the shipped catalog; the en-XA labels come from the test fixture.
     ui_dir = root / "examples" / "ui"
     fixture_ui_dir = root / "tests" / "fixtures" / "ui"
-    assert sorted(p.name for p in ui_dir.glob("*.ui.json")) == ["ruvyxo.en.ui.json"], "only the English catalog is shipped"
-    english = json.loads((ui_dir / "ruvyxo.en.ui.json").read_text(encoding="utf-8"))["strings"]
-    assert english == UI_DEFAULTS, "UI_DEFAULTS must match examples/ui/ruvyxo.en.ui.json"
+    assert sorted(p.name for p in ui_dir.glob("*.ui.json")) == ["tutorlume.en.ui.json"], "only the English catalog is shipped"
+    english = json.loads((ui_dir / "tutorlume.en.ui.json").read_text(encoding="utf-8"))["strings"]
+    assert english == UI_DEFAULTS, "UI_DEFAULTS must match examples/ui/tutorlume.en.ui.json"
     xa = find_ui_tables([fixture_ui_dir])["en-XA"]
     assert set(xa) == set(english), set(xa) ^ set(english)
     assert all(text.startswith("[XA] ") for text in xa.values())

@@ -1,12 +1,12 @@
 --!nocheck
--- Ruvyxo Tutorial Engine - Roblox Studio plugin entry. Toolbar button -> dock widget with interactive tutorials.
--- Built-in tutorials are StringValues (JSON) under script.Tutorials; yours go in ServerStorage.RuvyxoTutorials.
+-- Tutorlume - Roblox Studio plugin entry. Toolbar button -> dock widget with interactive tutorials.
+-- Built-in tutorials are StringValues (JSON) under script.Tutorials; yours go in ServerStorage.TutorlumeTutorials.
 local HttpService = game:GetService("HttpService")
 local Selection = game:GetService("Selection")
 local ChangeHistoryService = game:GetService("ChangeHistoryService")
 local ServerStorage = game:GetService("ServerStorage")
 
-local Core = require(script.RuvyxoTutorial)
+local Core = require(script.TutorlumeTutorial)
 local StudioAdapter = require(script.StudioAdapter)
 local Controller = require(script.Controller)
 local Panel = require(script.Panel)
@@ -17,7 +17,7 @@ local adapter = StudioAdapter.new({
 	selection = { Get = function() return Selection:Get() end, Set = function(list) Selection:Set(list) end, Changed = Selection.SelectionChanged },
 	history = ChangeHistoryService,
 })
--- Panel label translations: StringValues named "ruvyxo.<locale>.ui" (kind "ui") in the "Ui" folder.
+-- Panel label translations: StringValues named "tutorlume.<locale>.ui" (kind "ui") in the "Ui" folder.
 local uiTables = {}
 local uiFolder = script:FindFirstChild("Ui")
 for _, item in (uiFolder and uiFolder:GetChildren() or {}) do
@@ -62,14 +62,14 @@ local function collect(folder, stringsFolder)
 	end
 end
 collect(script:FindFirstChild("Tutorials"), script:FindFirstChild("Strings"))
-collect(ServerStorage:FindFirstChild("RuvyxoTutorials"), ServerStorage:FindFirstChild("RuvyxoStrings"))
+collect(ServerStorage:FindFirstChild("TutorlumeTutorials"), ServerStorage:FindFirstChild("TutorlumeStrings"))
 
-local widget = plugin:CreateDockWidgetPluginGui("RuvyxoTutorials", DockWidgetPluginGuiInfo.new(Enum.InitialDockState.Right, false, false, 360, 460, 280, 240))
-widget.Title = "Ruvyxo Tutorials"
+local widget = plugin:CreateDockWidgetPluginGui("TutorlumeTutorials", DockWidgetPluginGuiInfo.new(Enum.InitialDockState.Right, false, false, 360, 460, 280, 240))
+widget.Title = "Tutorlume Tutorials"
 Panel.build({ widget = widget, controller = controller, tutorials = tutorials })
 
-local toolbar = plugin:CreateToolbar("Ruvyxo")
-local toggle = toolbar:CreateButton("RuvyxoTutorials", "Open the interactive tutorials", "")
+local toolbar = plugin:CreateToolbar("Tutorlume")
+local toggle = toolbar:CreateButton("TutorlumeTutorials", "Open the interactive tutorials", "")
 toggle.ClickableWhenViewportHidden = true
 toggle.Click:Connect(function() widget.Enabled = not widget.Enabled end)
 widget:GetPropertyChangedSignal("Enabled"):Connect(function() toggle:SetActive(widget.Enabled) end)

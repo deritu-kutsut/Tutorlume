@@ -1,14 +1,14 @@
 # JasperEngine host (MCP-client adapter)
 
-Runs a Ruvyxo tutorial against a running JasperEngine editor. The C++ core is loaded through its C ABI
-(`ruvyxo_tutorial` shared library); every question the core asks is answered by calling the editor's MCP tools with
+Runs a Tutorlume tutorial against a running JasperEngine editor. The C++ core is loaded through its C ABI
+(`tutorlume_tutorial` shared library); every question the core asks is answered by calling the editor's MCP tools with
 `jasperengine-editor call --structured`. No third-party Python packages.
 
 ```
 python jasper_host.py --tutorial ../../examples/first-object.tutorial.json --port 47615
 ```
 
-Set `RUVYXO_TUTORIAL_LIB` to the shared library if it is not under `build/`.
+Set `TUTORLUME_TUTORIAL_LIB` to the shared library if it is not under `build/`.
 
 ## Status: checked against a real editor (nightly-20261218, Windows, December 2026)
 - The example tutorial runs to completion with "Do it for me", and steps done outside the tutorial are detected.

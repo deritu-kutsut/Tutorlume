@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ruvyxo Tutorial Engine - Mine-imator host: connects the C++ core to a Mine-imator bridge (see PROTOCOL.md).
+"""Tutorlume - Mine-imator host: connects the C++ core to a Mine-imator bridge (see PROTOCOL.md).
 
     python mine_imator_host.py --tutorial first-timeline.tutorial.json --port 47700 [--token SECRET]
 
@@ -136,7 +136,7 @@ class BridgeAdapter:
 
 
 def main(argv: Optional[list[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description="Run a Ruvyxo tutorial against a Mine-imator bridge.")
+    parser = argparse.ArgumentParser(description="Run a Tutorlume tutorial against a Mine-imator bridge.")
     parser.add_argument("--tutorial", required=True)
     parser.add_argument("--port", type=int, help="TCP port of the bridge")
     parser.add_argument("--dir", help="bridge directory (file transport) instead of a port")
