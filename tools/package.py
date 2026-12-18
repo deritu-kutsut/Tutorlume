@@ -86,9 +86,13 @@ def unreal(engine: Path) -> Path:
     build = json.loads((engine / "Engine/Build/Build.version").read_text(encoding="utf-8"))
     version = f"{build['MajorVersion']}.{build['MinorVersion']}"
     work = Path(tempfile.mkdtemp(prefix="ruvyxo-ue-"))  # outside the repository: UAT deletes folders in it
+    config = UNREAL / "Config"
+    had_config = config.exists()
     subprocess.run([str(engine / "Engine/Build/BatchFiles/RunUAT.bat"), "BuildPlugin",
                     f"-Plugin={UNREAL / 'RuvyxoTutorial.uplugin'}", f"-Package={work / 'RuvyxoTutorial'}",
                     "-TargetPlatforms=Win64", "-Rocket"], check=True)
+    if not had_config:
+        shutil.rmtree(config, ignore_errors=True)  # UAT writes an empty FilterPlugin.ini into the source plugin
     entries = tree(work / "RuvyxoTutorial", "RuvyxoTutorial")
     entries = {a: s for a, s in entries.items() if "/Intermediate/" not in a}
     entries.update(tree(UNREAL / "Binaries/ThirdParty", "RuvyxoTutorial/Binaries/ThirdParty"))
