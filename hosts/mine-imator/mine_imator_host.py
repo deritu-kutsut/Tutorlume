@@ -150,7 +150,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         print("Could not reach the Mine-imator bridge; steps will need manual confirmation.")
     session = open_session(Path(options.tutorial), adapter, options)
     try:
-        run_terminal(session, lambda q: input(q + " [y/N] ").strip().lower() == "y")
+        run_terminal(session, lambda q: session.ui.yes(input(q + " " + session.ui.get("terminalYesNo") + " ")))
     finally:
         session.close()
         adapter.close()

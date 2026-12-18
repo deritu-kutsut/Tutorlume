@@ -19,6 +19,7 @@ module("RuvyxoTutorial", "ports/luau/RuvyxoTutorial.luau").Parent = plugin
 module("StudioAdapter", "hosts/roblox/src/StudioAdapter.luau").Parent = plugin
 module("Controller", "hosts/roblox/src/Controller.luau").Parent = plugin
 module("Panel", "hosts/roblox/src/Panel.luau").Parent = plugin
+module("UiText", "hosts/roblox/src/UiText.luau").Parent = plugin
 
 local folder = Instance.new("Folder")
 folder.Name = "Tutorials"
@@ -38,6 +39,18 @@ for _, file in fs.readDir("hosts/roblox/strings") do
 	value.Name = string.gsub(file, "%.strings%.json$", "")
 	value.Value = fs.readFile("hosts/roblox/strings/" .. file)
 	value.Parent = strings
+end
+
+local ui = Instance.new("Folder")
+ui.Name = "Ui"
+ui.Parent = plugin
+for _, file in fs.readDir("examples/ui") do
+	if string.match(file, "%.ui%.json$") then
+		local value = Instance.new("StringValue")
+		value.Name = string.gsub(file, "%.json$", "")
+		value.Value = fs.readFile("examples/ui/" .. file)
+		value.Parent = ui
+	end
 end
 
 fs.writeDir("dist")

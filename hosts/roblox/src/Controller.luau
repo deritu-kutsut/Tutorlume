@@ -4,6 +4,8 @@
 --   deps.core      RuvyxoTutorial module        deps.adapter  StudioAdapter instance
 --   deps.store     { get(key), set(key, value) } (plugin:GetSetting / SetSetting)
 --   deps.json      { encode(table), decode(string) }
+--   deps.uiText    UiText module (panel labels)
+--   deps.uiTables  optional { [locale] = { key = text } } panel label translations (see UiText)
 --   deps.systemLocale  optional editor language code (e.g. StudioService.StudioLocaleId), used by the "auto" language
 -- Learner preferences (language, level, hints) are stored under ruvyxo.language / ruvyxo.level / ruvyxo.hints.
 local Controller = {}
@@ -12,11 +14,11 @@ Controller.__index = Controller
 function Controller.new(deps)
 	local hints = deps.store.get("ruvyxo.hints")
 	return setmetatable({
-		core = deps.core, adapter = deps.adapter, store = deps.store, json = deps.json, systemLocale = deps.systemLocale,
+		core = deps.core, UiText = deps.uiText, adapter = deps.adapter, store = deps.store, json = deps.json, systemLocale = deps.systemLocale,
 		language = deps.store.get("ruvyxo.language") or "auto", -- "auto", "default" (the tutorial's own text) or a locale code
 		level = deps.store.get("ruvyxo.level") or "beginner",
 		hints = hints ~= false,
-		tables = {},
+		tables = {}, uiTables = deps.uiTables or {},
 		runtime = nil, doc = nil,
 		view = { title = "", body = "", hint = "", notice = "", progress = "", highlight = "", running = false, completed = false },
 		descriptions = {},
@@ -62,7 +64,7 @@ function Controller:load(doc, tables, keep)
 	end
 	if not resumed then self.runtime:start() end
 	if self.runtime.session == "completed" then
-		self.view.completed, self.view.running, self.view.title = true, false, "Tutorial completed!"
+		self.view.completed, self.view.running, self.view.title = true, false, self:t("completedTitle")
 	end
 	self:pump()
 	return true
@@ -95,6 +97,18 @@ function Controller:setHints(on)
 	self:reload()
 end
 
+-- Panel label in the language chosen for the tutorial texts ("auto" follows the editor; English when no table fits).
+function Controller:t(key, ...)
+	local locale
+	if self.language ~= "default" then
+		local available = {}
+		for code in self.uiTables do table.insert(available, code) end
+		table.sort(available)
+		locale = self.core.chooseLocale(self.language == "auto" and self.systemLocale or self.language, available, nil)
+	end
+	return self.UiText.new(locale and self.uiTables[locale] or nil):get(key, ...)
+end
+
 function Controller:pump()
 	if not self.runtime then return self.view end
 	for _, event in self.adapter:takeEvents() do self.runtime:post(event) end
@@ -105,14 +119,14 @@ function Controller:pump()
 		if cmd.kind == "step_shown" then
 			view.title, view.body = cmd.text, self.descriptions[cmd.step] or ""
 			view.hint, view.notice, view.highlight = "", "", ""
-			view.progress = string.format("Step %d of %d", cmd.index, cmd.total)
+			view.progress = self:t("stepOf", cmd.index, cmd.total)
 		elseif cmd.kind == "hint" then view.hint = cmd.text
 		elseif cmd.kind == "notice" then view.notice = cmd.text
 		elseif cmd.kind == "highlight" then view.highlight = cmd.element
 		elseif cmd.kind == "clear_highlight" then view.highlight = ""
 		elseif cmd.kind == "tutorial_completed" then
 			view.completed, view.running = true, false
-			view.title, view.body, view.hint, view.highlight = "Tutorial completed!", "", "", ""
+			view.title, view.body, view.hint, view.highlight = self:t("completedTitle"), "", "", ""
 		elseif cmd.kind == "tutorial_failed" then view.running, view.notice = false, cmd.text
 		end
 	end
@@ -121,8 +135,8 @@ function Controller:pump()
 end
 
 function Controller:report(outcome)
-	if outcome == "unsupported" then self.view.notice = "This step has to be done by hand."
-	elseif outcome == "failed" then self.view.notice = "The automatic action failed. Do this step by hand." end
+	if outcome == "unsupported" then self.view.notice = self:t("handOnly")
+	elseif outcome == "failed" then self.view.notice = self:t("actionFailed") end
 end
 
 function Controller:showMe()

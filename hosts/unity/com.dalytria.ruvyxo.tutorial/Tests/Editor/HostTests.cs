@@ -237,5 +237,25 @@ namespace Ruvyxo.Tutorials.Tests
             Assert.IsFalse(s.SetProfile("expert", true));
             Assert.IsFalse(s.Localize("{\"schemaVersion\":\"1.0\",\"kind\":\"strings\",\"tutorialId\":\"other\",\"locale\":\"es\"}"));
         }
+
+        [Test]
+        public void PanelLabelsAreTranslatedFromUiTables()
+        {
+            Assert.AreEqual("Skip", UiText.Get("skip"), "the language is 'default' in these tests: English is built in");
+            Assert.AreEqual("Step 2 of 5", UiText.Get("stepOf", 2, 5));
+            TutorialController.Language = "es";
+            Assert.AreEqual("Omitir", UiText.Get("skip"));
+            Assert.AreEqual("Paso 2 de 5", UiText.Get("stepOf", 2, 5));
+            Assert.AreEqual("unknown.key", UiText.Get("unknown.key"), "a missing key shows the key, never an empty label");
+            TutorialController.Language = "de"; // no German table: English
+            Assert.AreEqual("Skip", UiText.Get("skip"));
+
+            // Every key of the shipped Spanish table exists in the built-in English labels.
+            var info = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(TutorialSession).Assembly);
+            var es = (Dictionary<string, object>)((Dictionary<string, object>)MiniJson.Parse(
+                File.ReadAllText(Path.Combine(info.resolvedPath, "Editor", "Tutorials", "ruvyxo.es.ui.json"))))["strings"];
+            foreach (var key in es.Keys) Assert.IsTrue(UiText.Defaults.ContainsKey(key), "unknown ui key " + key);
+            Assert.AreEqual(es.Count, UiText.Defaults.Count, "the table translates every label");
+        }
     }
 }

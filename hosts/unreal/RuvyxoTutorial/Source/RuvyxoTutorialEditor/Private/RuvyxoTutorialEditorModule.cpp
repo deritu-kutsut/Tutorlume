@@ -38,20 +38,6 @@ FName TabForElement(const FString& Element)
 	return NAME_None;
 }
 
-FString LevelLabel(const FString& Level)
-{
-	return Level == TEXT("advanced") ? TEXT("Advanced") : Level == TEXT("intermediate") ? TEXT("Intermediate") : TEXT("Beginner");
-}
-
-FString LanguageLabel(const FString& Code)
-{
-	static const TMap<FString, FString> Names = {
-		{TEXT("auto"), TEXT("Auto")}, {TEXT("default"), TEXT("Tutorial's own text")}, {TEXT("en"), TEXT("English")}, {TEXT("es"), TEXT("Español")},
-		{TEXT("pt"), TEXT("Português")}, {TEXT("fr"), TEXT("Français")}, {TEXT("de"), TEXT("Deutsch")}, {TEXT("it"), TEXT("Italiano")},
-	};
-	const FString* Name = Names.Find(Code);
-	return Name ? *Name : Code;
-}
 } // namespace
 
 /** Owns the running tutorial and the text the panel shows. */
@@ -73,6 +59,33 @@ public:
 	bool bCompleted = false;
 
 	// Learner preferences live in the per-project editor settings and apply to the open tutorial, keeping its progress.
+	/** A panel label in the language chosen for the tutorial texts ({0}, {1}... are replaced by Args). English is built in. */
+	FString TS(const TCHAR* Key, const TArray<FString>& Args = {}) const
+	{
+		const TMap<FString, FString>& Ui = CurrentUi();
+		const FString* Found = Ui.Find(Key);
+		FString Text = Found ? *Found : UiDefaults().FindRef(Key);
+		if (Text.IsEmpty()) { Text = Key; }
+		for (int32 Index = 0; Index < Args.Num(); ++Index)
+		{
+			Text.ReplaceInline(*FString::Printf(TEXT("{%d}"), Index), *Args[Index]);
+		}
+		return Text;
+	}
+	FText T(const TCHAR* Key, const TArray<FString>& Args = {}) const { return FText::FromString(TS(Key, Args)); }
+	FString LevelLabel(const FString& Level) const { return TS(*Level); }
+	FString LanguageLabel(const FString& Code) const
+	{
+		static const TMap<FString, FString> LanguageNames = {
+			{TEXT("en"), TEXT("English")}, {TEXT("es"), TEXT("Español")}, {TEXT("pt"), TEXT("Português")},
+			{TEXT("fr"), TEXT("Français")}, {TEXT("de"), TEXT("Deutsch")}, {TEXT("it"), TEXT("Italiano")},
+		};
+		if (Code == TEXT("auto")) { return TS(TEXT("languageAuto")); }
+		if (Code == TEXT("default")) { return TS(TEXT("languageDefault")); }
+		const FString* Name = LanguageNames.Find(Code);
+		return Name ? *Name : Code;
+	}
+
 	FString Language() const { return GetPref(TEXT("Language"), TEXT("auto")); }
 	FString Level() const
 	{
@@ -221,7 +234,7 @@ public:
 		ERuvyxoOutcome Outcome = Session->DoIt();
 		if (Outcome == ERuvyxoOutcome::NeedsConfirmation)
 		{
-			const EAppReturnType::Type Answer = FMessageDialog::Open(EAppMsgType::YesNo, FText::FromString(TEXT("This action changes your project. Let the tutorial do it for you?")));
+			const EAppReturnType::Type Answer = FMessageDialog::Open(EAppMsgType::YesNo, T(TEXT("confirmAction")));
 			Outcome = Session->ConfirmAction(Answer == EAppReturnType::Yes);
 		}
 		Report(Outcome);
@@ -234,6 +247,103 @@ private:
 	FString TutorialId;
 	int32 CurrentIndex = INDEX_NONE;
 	TMap<FString, FString> Descriptions;
+
+	mutable FString UiKey;
+	mutable bool bUiReady = false;
+	mutable TMap<FString, FString> UiCache;
+
+	static const TMap<FString, FString>& UiDefaults()
+	{
+		static const TMap<FString, FString> Defaults = {
+		{TEXT("stepOf"), TEXT("Step {0} of {1}")},
+		{TEXT("showMe"), TEXT("Show me")},
+		{TEXT("doItForMe"), TEXT("Do it for me")},
+		{TEXT("confirmStep"), TEXT("Confirm step")},
+		{TEXT("skip"), TEXT("Skip")},
+		{TEXT("restart"), TEXT("Restart")},
+		{TEXT("allTutorials"), TEXT("All tutorials")},
+		{TEXT("start"), TEXT("Start")},
+		{TEXT("chooseTutorial"), TEXT("Choose a tutorial")},
+		{TEXT("openFile"), TEXT("Open file…")},
+		{TEXT("noTutorials"), TEXT("No *.tutorial.json found")},
+		{TEXT("pickAndStart"), TEXT("Pick a tutorial and press Start.")},
+		{TEXT("invalidTutorial"), TEXT("The tutorial is not valid:")},
+		{TEXT("language"), TEXT("Language")},
+		{TEXT("level"), TEXT("Level")},
+		{TEXT("hints"), TEXT("Hints")},
+		{TEXT("languageAuto"), TEXT("Auto")},
+		{TEXT("languageDefault"), TEXT("Tutorial's own text")},
+		{TEXT("beginner"), TEXT("Beginner")},
+		{TEXT("intermediate"), TEXT("Intermediate")},
+		{TEXT("advanced"), TEXT("Advanced")},
+		{TEXT("completedTitle"), TEXT("Tutorial completed!")},
+		{TEXT("completedBody"), TEXT("Nice work. You can restart it or pick another tutorial.")},
+		{TEXT("tutorialStopped"), TEXT("The tutorial stopped.")},
+		{TEXT("confirmAction"), TEXT("This action changes your project. Let the tutorial do it for you?")},
+		{TEXT("confirmYes"), TEXT("Yes, do it")},
+		{TEXT("confirmNo"), TEXT("No")},
+		{TEXT("actionFailed"), TEXT("The automatic action failed. Do this step by hand.")},
+		{TEXT("handOnly"), TEXT("This step has to be done by hand.")},
+		{TEXT("lookAt"), TEXT("Look at: {0}")},
+		{TEXT("windowExplorer"), TEXT("the Explorer window")},
+		{TEXT("windowProperties"), TEXT("the Properties window")},
+		{TEXT("windowOutput"), TEXT("the Output window")},
+		{TEXT("commandsHelp"), TEXT("Commands: [s]how me  [d]o it for me  [c]onfirm step  s[k]ip  [q]uit. Press Enter to refresh.")},
+		{TEXT("terminalStep"), TEXT("Step {0}/{1}: {2}")},
+		{TEXT("terminalConfirm"), TEXT("Run '{0}' for you? It changes your project.")},
+		{TEXT("terminalCompleted"), TEXT("Tutorial completed!")},
+		{TEXT("terminalStopped"), TEXT("Tutorial stopped: {0}")},
+		{TEXT("terminalYesNo"), TEXT("[y/N]")},
+		};
+		return Defaults;
+	}
+
+	/** Labels for the Language preference: the *.ui.json table that fits ("auto" follows the editor language), or empty for English. */
+	const TMap<FString, FString>& CurrentUi() const
+	{
+		const FString Preference = Language();
+		const FString Requested = Preference == TEXT("auto") ? FInternationalization::Get().GetCurrentCulture()->GetName() : Preference;
+		if (bUiReady && UiKey == Requested)
+		{
+			return UiCache;
+		}
+		UiKey = Requested;
+		bUiReady = true;
+		UiCache.Reset();
+		if (Preference == TEXT("default"))
+		{
+			return UiCache;
+		}
+		TMap<FString, TSharedPtr<FJsonObject>> Tables;
+		for (const FString& Root : TutorialRoots())
+		{
+			TArray<FString> Files;
+			IFileManager::Get().FindFiles(Files, *FPaths::Combine(Root, TEXT("*.ui.json")), true, false);
+			for (const FString& File : Files)
+			{
+				FString Text, Kind, Locale;
+				TSharedPtr<FJsonObject> Doc;
+				const TSharedPtr<FJsonObject>* Strings = nullptr;
+				if (FFileHelper::LoadFileToString(Text, *FPaths::Combine(Root, File)) && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Doc) && Doc.IsValid()
+					&& Doc->TryGetStringField(TEXT("kind"), Kind) && Kind == TEXT("ui") && Doc->TryGetStringField(TEXT("locale"), Locale) && Doc->TryGetObjectField(TEXT("strings"), Strings))
+				{
+					Tables.Add(Locale, *Strings);
+				}
+			}
+		}
+		TArray<FString> Available;
+		Tables.GenerateKeyArray(Available);
+		const FString Chosen = Requested.IsEmpty() ? FString() : FRuvyxoSession::ChooseLocale(Requested, Available, FString());
+		if (const TSharedPtr<FJsonObject>* Table = Tables.Find(Chosen))
+		{
+			for (const TPair<FString, TSharedPtr<FJsonValue>>& Entry : (*Table)->Values)
+			{
+				FString Label;
+				if (Entry.Value->TryGetString(Label)) { UiCache.Add(Entry.Key, Label); }
+			}
+		}
+		return UiCache;
+	}
 
 	static constexpr const TCHAR* PrefSection = TEXT("Ruvyxo.Tutorial");
 
@@ -359,11 +469,11 @@ private:
 	{
 		if (Outcome == ERuvyxoOutcome::Unsupported)
 		{
-			Notice = FText::FromString(TEXT("This step has to be done by hand."));
+			Notice = T(TEXT("handOnly"));
 		}
 		else if (Outcome == ERuvyxoOutcome::Failed)
 		{
-			Notice = FText::FromString(TEXT("The automatic action failed. Do this step by hand."));
+			Notice = T(TEXT("actionFailed"));
 		}
 	}
 
@@ -391,7 +501,7 @@ private:
 				Body = FText::FromString(Descriptions.FindRef(Step));
 				Hint = FText::GetEmpty();
 				Notice = FText::GetEmpty();
-				Progress = FText::FromString(FString::Printf(TEXT("Step %d of %d"), static_cast<int32>(Index), static_cast<int32>(Total)));
+				Progress = T(TEXT("stepOf"), {FString::FromInt(static_cast<int32>(Index)), FString::FromInt(static_cast<int32>(Total))});
 			}
 			else if (Kind == TEXT("hint"))
 			{
@@ -413,7 +523,7 @@ private:
 			{
 				bCompleted = true;
 				bRunning = false;
-				Title = FText::FromString(TEXT("Tutorial completed!"));
+				Title = T(TEXT("completedTitle"));
 				Body = FText::GetEmpty();
 				Hint = FText::GetEmpty();
 			}
@@ -446,8 +556,8 @@ public:
 		C.Refresh();
 		C.RefreshLanguages(C.Names.Num() > 0 ? 0 : INDEX_NONE);
 		auto Label = [](const TCHAR* Text) { return FText::FromString(Text); };
-		auto Action = [](const TCHAR* Text, TFunction<void()> Fn) {
-			return SNew(SButton).Text(FText::FromString(Text)).OnClicked_Lambda([Fn]() { Fn(); return FReply::Handled(); });
+		auto Action = [](const TCHAR* Key, TFunction<void()> Fn) {
+			return SNew(SButton).Text_Lambda([Key]() { return FRuvyxoController::Get().T(Key); }).OnClicked_Lambda([Fn]() { Fn(); return FReply::Handled(); });
 		};
 		ChildSlot
 		[
@@ -468,12 +578,12 @@ public:
 						if (LanguageCombo.IsValid()) { LanguageCombo->RefreshOptions(); }
 					})
 					[
-						SNew(STextBlock).Text_Lambda([this]() { return Selected.IsValid() ? FText::FromString(*Selected) : FText::FromString(TEXT("Choose a tutorial")); })
+						SNew(STextBlock).Text_Lambda([this]() { return Selected.IsValid() ? FText::FromString(*Selected) : FRuvyxoController::Get().T(TEXT("chooseTutorial")); })
 					]
 				]
 				+ SHorizontalBox::Slot().AutoWidth()
 				[
-					Action(TEXT("Start"), [this]() {
+					Action(TEXT("start"), [this]() {
 						FRuvyxoController& Ctl = FRuvyxoController::Get();
 						Ctl.StartTutorial(Ctl.Names.IndexOfByPredicate([this](const TSharedPtr<FString>& N) { return N == Selected; }));
 					})
@@ -482,32 +592,32 @@ public:
 			+ SVerticalBox::Slot().AutoHeight().Padding(8, 0, 8, 4)
 			[
 				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 4, 0)[SNew(STextBlock).Text(FText::FromString(TEXT("Language")))]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 4, 0)[SNew(STextBlock).Text_Lambda([]() { return FRuvyxoController::Get().T(TEXT("language")); })]
 				+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0, 0, 8, 0)
 				[
 					SAssignNew(LanguageCombo, SComboBox<TSharedPtr<FString>>)
 					.OptionsSource(&C.LanguageOptions)
-					.OnGenerateWidget_Lambda([](TSharedPtr<FString> Item) { return SNew(STextBlock).Text(FText::FromString(LanguageLabel(*Item))); })
+					.OnGenerateWidget_Lambda([](TSharedPtr<FString> Item) { return SNew(STextBlock).Text(FText::FromString(FRuvyxoController::Get().LanguageLabel(*Item))); })
 					.OnSelectionChanged_Lambda([](TSharedPtr<FString> Item, ESelectInfo::Type Info)
 					{
 						if (Item.IsValid() && Info != ESelectInfo::Direct) { FRuvyxoController::Get().SetLanguage(*Item); }
 					})
 					[
-						SNew(STextBlock).Text_Lambda([]() { return FText::FromString(LanguageLabel(FRuvyxoController::Get().Language())); })
+						SNew(STextBlock).Text_Lambda([]() { return FText::FromString(FRuvyxoController::Get().LanguageLabel(FRuvyxoController::Get().Language())); })
 					]
 				]
-				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 4, 0)[SNew(STextBlock).Text(FText::FromString(TEXT("Level")))]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 4, 0)[SNew(STextBlock).Text_Lambda([]() { return FRuvyxoController::Get().T(TEXT("level")); })]
 				+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0, 0, 8, 0)
 				[
 					SNew(SComboBox<TSharedPtr<FString>>)
 					.OptionsSource(&C.LevelOptions)
-					.OnGenerateWidget_Lambda([](TSharedPtr<FString> Item) { return SNew(STextBlock).Text(FText::FromString(LevelLabel(*Item))); })
+					.OnGenerateWidget_Lambda([](TSharedPtr<FString> Item) { return SNew(STextBlock).Text(FText::FromString(FRuvyxoController::Get().LevelLabel(*Item))); })
 					.OnSelectionChanged_Lambda([](TSharedPtr<FString> Item, ESelectInfo::Type Info)
 					{
 						if (Item.IsValid() && Info != ESelectInfo::Direct) { FRuvyxoController::Get().SetLevel(*Item); }
 					})
 					[
-						SNew(STextBlock).Text_Lambda([]() { return FText::FromString(LevelLabel(FRuvyxoController::Get().Level())); })
+						SNew(STextBlock).Text_Lambda([]() { return FText::FromString(FRuvyxoController::Get().LevelLabel(FRuvyxoController::Get().Level())); })
 					]
 				]
 				+ SHorizontalBox::Slot().AutoWidth()
@@ -516,7 +626,7 @@ public:
 					.IsChecked_Lambda([]() { return FRuvyxoController::Get().Hints() ? ECheckBoxState::Checked : ECheckBoxState::Unchecked; })
 					.OnCheckStateChanged_Lambda([](ECheckBoxState State) { FRuvyxoController::Get().SetHints(State == ECheckBoxState::Checked); })
 					[
-						SNew(STextBlock).Text(FText::FromString(TEXT("Hints")))
+						SNew(STextBlock).Text_Lambda([]() { return FRuvyxoController::Get().T(TEXT("hints")); })
 					]
 				]
 			]
@@ -543,11 +653,11 @@ public:
 			+ SVerticalBox::Slot().AutoHeight().Padding(8)
 			[
 				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 4, 0)[Action(TEXT("Show me"), []() { FRuvyxoController::Get().ShowMe(); })]
-				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 4, 0)[Action(TEXT("Do it for me"), []() { FRuvyxoController::Get().DoIt(); })]
-				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 4, 0)[Action(TEXT("Confirm step"), []() { FRuvyxoController::Get().Confirm(); })]
-				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 4, 0)[Action(TEXT("Skip"), []() { FRuvyxoController::Get().Skip(); })]
-				+ SHorizontalBox::Slot().AutoWidth()[Action(TEXT("Restart"), []() { FRuvyxoController::Get().Restart(); })]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 4, 0)[Action(TEXT("showMe"), []() { FRuvyxoController::Get().ShowMe(); })]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 4, 0)[Action(TEXT("doItForMe"), []() { FRuvyxoController::Get().DoIt(); })]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 4, 0)[Action(TEXT("confirmStep"), []() { FRuvyxoController::Get().Confirm(); })]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 4, 0)[Action(TEXT("skip"), []() { FRuvyxoController::Get().Skip(); })]
+				+ SHorizontalBox::Slot().AutoWidth()[Action(TEXT("restart"), []() { FRuvyxoController::Get().Restart(); })]
 			]
 		];
 		(void)Label;

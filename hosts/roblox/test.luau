@@ -9,6 +9,7 @@ local process = require("@lune/process")
 local Core = require("../../ports/luau/RuvyxoTutorial")
 local Adapter = require("./src/StudioAdapter")
 local Controller = require("./src/Controller")
+local UiText = require("./src/UiText")
 
 local failures = 0
 local function check(cond, message)
@@ -27,7 +28,7 @@ local json = { encode = function(t) return serde.encode("json", t) end, decode =
 
 local doc = serde.decode("json", fs.readFile("hosts/roblox/tutorials/first-part.tutorial.json"))
 local adapter = Adapter.new({ root = workspace, selection = selection, newInstance = Instance.new })
-local controller = Controller.new({ core = Core, adapter = adapter, store = store, json = json })
+local controller = Controller.new({ core = Core, uiText = UiText, adapter = adapter, store = store, json = json })
 local loaded, why = controller:load(doc)
 check(loaded, "tutorial loads: " .. tostring(why))
 check(controller.view.title == "Create a part named Player", "first step is shown")
@@ -71,7 +72,21 @@ do
 	local pstore = { get = function(k) return prefs[k] end, set = function(k, v) prefs[k] = v end }
 	local ws = Instance.new("Folder")
 	ws.Name = "Workspace"
-	local c = Controller.new({ core = Core, adapter = Adapter.new({ root = ws, selection = selection, newInstance = Instance.new }), store = pstore, json = json, systemLocale = "es-MX" })
+	local c = Controller.new({ core = Core, uiText = UiText, adapter = Adapter.new({ root = ws, selection = selection, newInstance = Instance.new }), store = pstore, json = json, systemLocale = "es-MX" })
+	-- Panel labels: English built in, translated from ui tables, and in sync with the shipped catalog.
+	local enDoc = serde.decode("json", fs.readFile("examples/ui/ruvyxo.en.ui.json"))
+	local esDoc = serde.decode("json", fs.readFile("examples/ui/ruvyxo.es.ui.json"))
+	local same = true
+	for key, text in enDoc.strings do same = same and UiText.DEFAULTS[key] == text end
+	for key in UiText.DEFAULTS do same = same and enDoc.strings[key] ~= nil end
+	check(same, "built-in English labels match examples/ui/ruvyxo.en.ui.json")
+	check(UiText.new():get("stepOf", 2, 5) == "Step 2 of 5" and UiText.new(esDoc.strings):get("stepOf", 2, 5) == "Paso 2 de 5", "placeholders are filled")
+	local ui = Controller.new({ core = Core, uiText = UiText, adapter = Adapter.new({ root = ws, selection = selection, newInstance = Instance.new }), store = pstore, json = json, systemLocale = "es-MX", uiTables = { es = esDoc.strings } })
+	check(ui:t("skip") == "Omitir", "auto language translates the panel to the editor language")
+	ui.language = "default"
+	check(ui:t("skip") == "Skip", "tutorial's own text keeps the English panel")
+	ui.language = "es"
+	check(ui:t("lookAt", "x") == "Mira: x", "a chosen language translates the panel")
 	check(c.language == "auto" and c.level == "beginner" and c.hints == true, "default preferences")
 	check(c:load(doc, { es = es }), "loads with a string table")
 	check(c.view.title == "Crea una pieza llamada Player", "auto language follows the editor locale (es-MX -> es)")
@@ -86,7 +101,7 @@ do
 	check(c.level == "advanced" and prefs["ruvyxo.level"] == "advanced" and c:setLevel("expert") == false, "level is validated and saved")
 	c:setHints(false)
 	check(c.hints == false and prefs["ruvyxo.hints"] == false, "hints preference saved")
-	local again = Controller.new({ core = Core, adapter = Adapter.new({ root = ws, selection = selection, newInstance = Instance.new }), store = pstore, json = json })
+	local again = Controller.new({ core = Core, uiText = UiText, adapter = Adapter.new({ root = ws, selection = selection, newInstance = Instance.new }), store = pstore, json = json })
 	check(again.language == "default" and again.level == "advanced" and again.hints == false, "preferences are read back on the next session")
 end
 

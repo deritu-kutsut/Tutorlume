@@ -106,7 +106,7 @@ namespace Ruvyxo.Tutorials.Editor
 
         // Asks before an automatic action that changes the project; replaced in tests.
         public static Func<string, bool> ConfirmDialog = action => EditorUtility.DisplayDialog("Ruvyxo Tutorial",
-            "Run '" + action + "' for you? It changes your project (you can undo it with Ctrl+Z).", "Run it", "Cancel");
+            UiText.Get("confirmAction"), UiText.Get("confirmYes"), UiText.Get("confirmNo"));
 
         public static bool Load(string tutorialJson)
         {

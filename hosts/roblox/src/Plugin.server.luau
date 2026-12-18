@@ -10,14 +10,25 @@ local Core = require(script.RuvyxoTutorial)
 local StudioAdapter = require(script.StudioAdapter)
 local Controller = require(script.Controller)
 local Panel = require(script.Panel)
+local UiText = require(script.UiText)
 
 local adapter = StudioAdapter.new({
 	root = workspace,
 	selection = { Get = function() return Selection:Get() end, Set = function(list) Selection:Set(list) end, Changed = Selection.SelectionChanged },
 	history = ChangeHistoryService,
 })
+-- Panel label translations: StringValues named "ruvyxo.<locale>.ui" (kind "ui") in the "Ui" folder.
+local uiTables = {}
+local uiFolder = script:FindFirstChild("Ui")
+for _, item in (uiFolder and uiFolder:GetChildren() or {}) do
+	if item:IsA("StringValue") then
+		local ok, doc = pcall(function() return HttpService:JSONDecode(item.Value) end)
+		if ok and type(doc) == "table" and doc.kind == "ui" and type(doc.locale) == "string" and type(doc.strings) == "table" then uiTables[doc.locale] = doc.strings end
+	end
+end
+
 local controller = Controller.new({
-	core = Core,
+	core = Core, uiText = UiText, uiTables = uiTables,
 	adapter = adapter,
 	store = {
 		get = function(key) return plugin:GetSetting(key) end,

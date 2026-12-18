@@ -43,9 +43,17 @@ Example: `examples/levels.tutorial.json`. Tests: `rte_tests` (C++), `lune run po
 "Auto" follows the editor's language and negotiates with the tables found (`es-MX` uses `es`). "Tutorial's own text" is the language of the tutorial file.
 Changing a preference in a panel re-applies it to the open tutorial and keeps its progress (not when it has already finished). The core does not save the profile: each host keeps its own preference.
 
+## Panel labels
+
+Buttons, progress ("Step 2 of 5"), dialogs and terminal messages are translated by **UI tables** (kind `ui`, schema `schemas/ui.schema.json`):
+`examples/ui/ruvyxo.<locale>.ui.json` holds `{ "strings": { "<key>": "text with {0} placeholders" } }`. English is built into every host (and is
+`examples/ui/ruvyxo.en.ui.json`, the catalog of all keys); a table must translate every key and keep each key's `{n}` placeholders.
+The language is the same preference as for tutorial texts: "Auto" follows the editor, a code picks that table, "Tutorial's own text" keeps English labels.
+Roblox reads the tables straight from `examples/ui` when building; Unity and Unreal ship copies (`tests/check_ui_tables.py` checks they are identical); the terminal hosts read `examples/ui` and any `--strings` folder.
+
 ## Not done yet
 
-- The panels' own labels (buttons, "Step 1 of 5") are still English; only tutorial texts and the runtime's messages are translated.
+- The "tutorial file could not be read" message of the Unreal panel is still English; the Unity, Unreal and Roblox panels show the new labels only as far as the controllers and builds were tested.
 - The authoring tool does not edit string tables or `levels`.
 - The panels have been compiled and exercised through their controllers/tests, but nobody has looked at the new selectors on screen (Unity window, Slate panel, Roblox dock widget).
 - Conformance vectors do not cover levels/strings (the C++ and Luau ports are tested separately); other ports must be checked by hand.

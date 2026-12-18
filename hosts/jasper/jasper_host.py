@@ -256,6 +256,81 @@ class Session:
             self._rt = None
 
 
+# ---- panel labels -------------------------------------------------------------------------------------
+
+UI_DEFAULTS = {
+    "stepOf": "Step {0} of {1}",
+    "showMe": "Show me",
+    "doItForMe": "Do it for me",
+    "confirmStep": "Confirm step",
+    "skip": "Skip",
+    "restart": "Restart",
+    "allTutorials": "All tutorials",
+    "start": "Start",
+    "chooseTutorial": "Choose a tutorial",
+    "openFile": "Open file…",
+    "noTutorials": "No *.tutorial.json found",
+    "pickAndStart": "Pick a tutorial and press Start.",
+    "invalidTutorial": "The tutorial is not valid:",
+    "language": "Language",
+    "level": "Level",
+    "hints": "Hints",
+    "languageAuto": "Auto",
+    "languageDefault": "Tutorial's own text",
+    "beginner": "Beginner",
+    "intermediate": "Intermediate",
+    "advanced": "Advanced",
+    "completedTitle": "Tutorial completed!",
+    "completedBody": "Nice work. You can restart it or pick another tutorial.",
+    "tutorialStopped": "The tutorial stopped.",
+    "confirmAction": "This action changes your place (you can undo it with Ctrl+Z). Let the tutorial do it?",
+    "confirmYes": "Yes, do it",
+    "confirmNo": "No",
+    "actionFailed": "The automatic action failed. Do this step by hand.",
+    "handOnly": "This step has to be done by hand.",
+    "lookAt": "Look at: {0}",
+    "windowExplorer": "the Explorer window",
+    "windowProperties": "the Properties window",
+    "windowOutput": "the Output window",
+    "commandsHelp": "Commands: [s]how me  [d]o it for me  [c]onfirm step  s[k]ip  [q]uit. Press Enter to refresh.",
+    "terminalStep": "Step {0}/{1}: {2}",
+    "terminalConfirm": "Run '{0}' for you? It changes your project.",
+    "terminalCompleted": "Tutorial completed!",
+    "terminalStopped": "Tutorial stopped: {0}",
+    "terminalYesNo": "[y/N]",
+}
+
+
+class Ui:
+    """Terminal labels: English built in, translated by a *.ui.json table (kind "ui")."""
+
+    def __init__(self, strings: Optional[dict] = None):
+        self.strings = strings or {}
+
+    def get(self, key: str, *args: Any) -> str:
+        text = self.strings.get(key) or UI_DEFAULTS.get(key) or key
+        for index, value in enumerate(args):
+            text = text.replace("{" + str(index) + "}", str(value))
+        return text
+
+    def yes(self, answer: str) -> bool:
+        return answer.strip().lower() in {"y", "yes", "s", "si", "sí"}
+
+
+def find_ui_tables(folders: list[Path]) -> dict[str, dict]:
+    """Locale -> labels from every *.ui.json in `folders`."""
+    found: dict[str, dict] = {}
+    for folder in folders:
+        for path in sorted(folder.glob("*.ui.json")):
+            try:
+                table = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            if table.get("kind") == "ui" and table.get("locale") and isinstance(table.get("strings"), dict):
+                found[table["locale"]] = table["strings"]
+    return found
+
+
 # ---- language and learner level ---------------------------------------------------------------------
 
 def system_locale() -> str:
@@ -306,39 +381,48 @@ def add_preference_arguments(parser: argparse.ArgumentParser) -> None:
 
 
 def open_session(tutorial: Path, adapter: Any, options: argparse.Namespace) -> Session:
-    """Creates the session with the language, level and hints the user chose on the command line."""
+    """Creates the session with the language, level and hints the user chose on the command line.
+    The returned session has a `.ui` attribute with the terminal labels in the same language."""
     text = tutorial.read_text(encoding="utf-8")
-    tables = find_string_tables(text, [tutorial.parent, *map(Path, options.strings)])
+    folders = [tutorial.parent, *map(Path, options.strings), Path(__file__).resolve().parents[2] / "examples" / "ui"]
+    tables = find_string_tables(text, folders)
+    ui_tables = find_ui_tables(folders)
     probe = Session(text, adapter)  # only used to ask the core which locale fits
     try:
-        strings = pick_strings(options.language, tables, lambda wanted, available: probe.choose_locale(wanted, available))
+        choose = lambda wanted, available: probe.choose_locale(wanted, available)  # noqa: E731
+        strings = pick_strings(options.language, tables, choose)
+        wanted = system_locale() if options.language == "auto" else options.language
+        ui_locale = "" if options.language == "default" or not wanted else choose(wanted, sorted(ui_tables))
     finally:
         probe.close()
     if options.language not in ("auto", "default") and strings is None:
         print(f"No '{options.language}' translation found for this tutorial; showing its own text.")
-    return Session(text, adapter, level=options.level, hints=not options.no_hints, strings=strings)
+    session = Session(text, adapter, level=options.level, hints=not options.no_hints, strings=strings)
+    session.ui = Ui(ui_tables.get(ui_locale))
+    return session
 
 
 # ---- terminal host --------------------------------------------------------------------------------
 
 def run_terminal(session: Session, ask: Callable[[str], bool], poll: float = 1.0) -> None:
     import select  # noqa: F401  (stdin polling is platform specific; keep it simple and line based)
+    ui = getattr(session, "ui", None) or Ui()
     session.start()
-    print("Commands: [s]how me  [d]o it for me  [c]onfirm step  s[k]ip  [q]uit. Press Enter to refresh.")
+    print(ui.get("commandsHelp"))
     while True:
         for cmd in session.tick():
             kind = cmd["kind"]
             if kind == "step_shown":
-                print(f"\nStep {cmd['index']}/{cmd['total']}: {cmd['text']}")
+                print("\n" + ui.get("terminalStep", cmd["index"], cmd["total"], cmd["text"]))
             elif kind in ("hint", "notice"):
                 print("  " + cmd["text"])
             elif kind == "confirmation_needed":
-                session.confirm_action(ask(f"Run '{cmd['text']}' for you? It changes your project."))
+                session.confirm_action(ask(ui.get("terminalConfirm", cmd["text"])))
             elif kind == "tutorial_completed":
-                print("\nTutorial completed!")
+                print("\n" + ui.get("terminalCompleted"))
                 return
             elif kind == "tutorial_failed":
-                print("\nTutorial stopped: " + cmd["text"])
+                print("\n" + ui.get("terminalStopped", cmd["text"]))
                 return
         choice = input("> ").strip().lower()
         if choice == "q":
@@ -361,7 +445,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     adapter = JasperAdapter(McpClient([options.editor], connect))
     session = open_session(Path(options.tutorial), adapter, options)
     try:
-        run_terminal(session, lambda q: input(q + " [y/N] ").strip().lower() == "y")
+        run_terminal(session, lambda q: session.ui.yes(input(q + " " + session.ui.get("terminalYesNo") + " ")))
     finally:
         session.close()
     return 0

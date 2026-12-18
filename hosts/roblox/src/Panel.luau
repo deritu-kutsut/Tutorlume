@@ -60,11 +60,12 @@ local function row(parent, order)
 end
 
 local LANGUAGE_NAMES = { en = "English", es = "Español", pt = "Português", fr = "Français", de = "Deutsch", it = "Italiano", ja = "日本語", ko = "한국어", ru = "Русский", ["zh-CN"] = "简体中文" }
-local LEVELS = { { "beginner", "Beginner" }, { "intermediate", "Intermediate" }, { "advanced", "Advanced" } }
+local LEVELS = { "beginner", "intermediate", "advanced" }
 
 -- options: { widget = DockWidgetPluginGui, controller, tutorials = { {name, load = function() -> doc, strings = { [locale] = string table }} } }
 function Panel.build(options)
 	local widget, controller, tutorials = options.widget, options.controller, options.tutorials
+	local labeled = {} -- { { instance, key } } relabeled whenever the language changes
 	local root = Instance.new("Frame")
 	root.Size = UDim2.fromScale(1, 1)
 	root.BorderSizePixel = 0
@@ -107,7 +108,7 @@ function Panel.build(options)
 
 	local function rebuildPrefs()
 		for _, child in prefs:GetChildren() do if not child:IsA("UIListLayout") then child:Destroy() end end
-		local function choice(order, caption, options, selected, onPick)
+		local function choice(order, caption, options, selected, onPick) -- options: { { value, label } }
 			local r = row(prefs, order)
 			local l = label(r, 0, 13)
 			l.AutomaticSize = Enum.AutomaticSize.XY
@@ -118,12 +119,14 @@ function Panel.build(options)
 			end
 		end
 		if #locales > 0 then
-			local options = { { "auto", "Auto" }, { "default", "English" } }
+			local options = { { "auto", controller:t("languageAuto") }, { "default", controller:t("languageDefault") } }
 			for _, code in locales do table.insert(options, { code, LANGUAGE_NAMES[code] or code }) end
-			choice(1, "Language", options, controller.language, function(code) controller:setLanguage(code) rebuildPrefs() end)
+			choice(1, controller:t("language"), options, controller.language, function(code) controller:setLanguage(code) rebuildPrefs() end)
 		end
-		choice(2, "Level", LEVELS, controller.level, function(level) controller:setLevel(level) rebuildPrefs() end)
-		choice(3, "Hints", { { true, "On" }, { false, "Off" } }, controller.hints, function(on) controller:setHints(on) rebuildPrefs() end)
+		local levelOptions = {}
+		for _, level in LEVELS do table.insert(levelOptions, { level, controller:t(level) }) end
+		choice(2, controller:t("level"), levelOptions, controller.level, function(level) controller:setLevel(level) rebuildPrefs() end)
+		choice(3, controller:t("hints"), { { true, "✔" }, { false, "✘" } }, controller.hints, function(on) controller:setHints(on) rebuildPrefs() end)
 		restyle()
 	end
 
@@ -138,7 +141,7 @@ function Panel.build(options)
 	pickerLayout.Parent = picker
 	picker.Parent = scroll
 	local heading = label(picker, 0, 16)
-	heading.Text = "Choose a tutorial"
+	labeled[#labeled + 1] = { heading, "chooseTutorial" }
 	heading.Font = Enum.Font.BuilderSansBold
 
 	-- Active tutorial
@@ -159,7 +162,7 @@ function Panel.build(options)
 	local confirmBox = row(active, 8)
 	confirmBox.Visible = false
 	local confirmText = label(confirmBox, 0)
-	confirmText.Text = "This action changes your place (you can undo it with Ctrl+Z). Let the tutorial do it?"
+	labeled[#labeled + 1] = { confirmText, "confirmAction" }
 
 	local answer = Instance.new("BindableEvent")
 	local function ask()
@@ -168,17 +171,17 @@ function Panel.build(options)
 		confirmBox.Visible = false
 		return result
 	end
-	button(confirmBox, "Yes, do it", 1, function() answer:Fire(true) end)
-	button(confirmBox, "No", 2, function() answer:Fire(false) end)
+	labeled[#labeled + 1] = { button(confirmBox, "", 1, function() answer:Fire(true) end), "confirmYes" }
+	labeled[#labeled + 1] = { button(confirmBox, "", 2, function() answer:Fire(false) end), "confirmNo" }
 
 	local buttons = {}
 	local function act(fn) return function() task.spawn(fn) end end
-	buttons[#buttons + 1] = button(actions, "Show me", 1, act(function() controller:showMe() end))
-	buttons[#buttons + 1] = button(actions, "Do it for me", 2, act(function() controller:doIt(ask) end))
-	buttons[#buttons + 1] = button(actions, "Confirm step", 3, act(function() controller:confirmStep() end))
-	buttons[#buttons + 1] = button(actions, "Skip", 4, act(function() controller:skip() end))
-	buttons[#buttons + 1] = button(actions, "Restart", 5, act(function() controller:restart() end))
-	buttons[#buttons + 1] = button(actions, "All tutorials", 6, function() controller.runtime = nil active.Visible = false picker.Visible = true end)
+	buttons[#buttons + 1] = {key = "showMe", inst = button(actions, "", 1, act(function() controller:showMe() end)) }
+	buttons[#buttons + 1] = {key = "doItForMe", inst = button(actions, "", 2, act(function() controller:doIt(ask) end)) }
+	buttons[#buttons + 1] = {key = "confirmStep", inst = button(actions, "", 3, act(function() controller:confirmStep() end)) }
+	buttons[#buttons + 1] = {key = "skip", inst = button(actions, "", 4, act(function() controller:skip() end)) }
+	buttons[#buttons + 1] = {key = "restart", inst = button(actions, "", 5, act(function() controller:restart() end)) }
+	buttons[#buttons + 1] = {key = "allTutorials", inst = button(actions, "", 6, function() controller.runtime = nil active.Visible = false picker.Visible = true end) }
 
 	restyle = function()
 		local bg = themeColor(Enum.StudioStyleGuideColor.MainBackground)
@@ -197,14 +200,16 @@ function Panel.build(options)
 		highlight.TextColor3 = themeColor(Enum.StudioStyleGuideColor.LinkText)
 	end
 
-	local NAMES = { ["editor.hierarchy"] = "the Explorer window", ["editor.inspector"] = "the Properties window", ["editor.console"] = "the Output window" }
+	local NAMES = { ["editor.hierarchy"] = "windowExplorer", ["editor.inspector"] = "windowProperties", ["editor.console"] = "windowOutput" }
 	local function render()
 		local view = controller.view
+		for _, item in labeled do item[1].Text = controller:t(item[2]) end
+		for _, b in buttons do b.inst.Text = controller:t(b.key) end
 		progress.Text, title.Text, body.Text, hint.Text, notice.Text = view.progress, view.title, view.body, view.hint, view.notice
-		local target = NAMES[view.highlight] or (view.highlight ~= "" and view.highlight or nil)
-		highlight.Text = target and ("Look at: " .. target) or ""
+		local target = NAMES[view.highlight] and controller:t(NAMES[view.highlight]) or (view.highlight ~= "" and view.highlight or nil)
+		highlight.Text = target and controller:t("lookAt", target) or ""
 		for _, b in buttons do
-			if b.Text == "Confirm step" or b.Text == "Skip" or b.Text == "Show me" or b.Text == "Do it for me" then b.Visible = view.running end
+			if b.key == "confirmStep" or b.key == "skip" or b.key == "showMe" or b.key == "doItForMe" then b.inst.Visible = view.running end
 		end
 	end
 
@@ -222,7 +227,10 @@ function Panel.build(options)
 	rebuildPrefs()
 	task.spawn(function()
 		while widget.Parent ~= nil do
-			if widget.Enabled and controller.runtime then controller:pump() render() end
+			if widget.Enabled then
+				if controller.runtime then controller:pump() end
+				render()
+			end
 			task.wait(0.25)
 		end
 	end)

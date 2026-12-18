@@ -11,7 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import argparse  # noqa: E402
 
-from jasper_host import JasperAdapter, Session, add_preference_arguments, find_string_tables, open_session, pick_strings  # noqa: E402
+from jasper_host import JasperAdapter, Session, UI_DEFAULTS, Ui, add_preference_arguments, find_string_tables, find_ui_tables, open_session, pick_strings  # noqa: E402
 
 
 class FakeJasper:
@@ -94,6 +94,20 @@ def main():
     assert pick_strings("es-MX", tables, probe.choose_locale) == tables["es"] and pick_strings("de", tables, probe.choose_locale) is None
     assert probe.choose_locale("pt", ["en", "pt-BR"], "en") == "pt-BR"
     probe.close()
+    # Terminal labels: built-in English matches the shipped catalog; Spanish comes from examples/ui.
+    ui_dir = root / "examples" / "ui"
+    english = json.loads((ui_dir / "ruvyxo.en.ui.json").read_text(encoding="utf-8"))["strings"]
+    assert english == UI_DEFAULTS, "UI_DEFAULTS must match examples/ui/ruvyxo.en.ui.json"
+    spanish = find_ui_tables([ui_dir])["es"]
+    assert set(spanish) == set(english), set(spanish) ^ set(english)
+    assert Ui().get("terminalStep", 1, 5, "X") == "Step 1/5: X" and Ui(spanish).get("terminalStep", 1, 5, "X") == "Paso 1/5: X"
+    assert Ui(spanish).yes("sí") and Ui().yes("y") and not Ui().yes("")
+    es_session = open_session(tutorial, JasperAdapter(FakeJasper()), parser.parse_args(["--language", "es"]))
+    assert es_session.ui.get("skip") == "Omitir"
+    es_session.close()
+    default_session = open_session(tutorial, JasperAdapter(FakeJasper()), parser.parse_args(["--language", "default"]))
+    assert default_session.ui.get("skip") == "Skip"
+    default_session.close()
     try:
         Session(text, JasperAdapter(FakeJasper()), level="expert")
         raise SystemExit("an unknown level must be refused")

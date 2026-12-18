@@ -50,7 +50,7 @@ namespace Ruvyxo.Tutorials.Editor
             ["it"] = "Italiano", ["ja"] = "日本語", ["ko"] = "한국어", ["ru"] = "Русский", ["zh-CN"] = "简体中文",
         };
 
-        static string LanguageLabel(string code) => code == "auto" ? "Auto" : code == "default" ? "Tutorial's own text" : LanguageNames.TryGetValue(code, out var n) ? n : code;
+        static string LanguageLabel(string code) => code == "auto" ? UiText.Get("languageAuto") : code == "default" ? UiText.Get("languageDefault") : LanguageNames.TryGetValue(code, out var n) ? n : code;
 
         // Locales that have a string table for the tutorial that is open (or selected in the list).
         List<string> Locales()
@@ -70,13 +70,13 @@ namespace Ruvyxo.Tutorials.Editor
                 codes.AddRange(Locales());
                 if (!codes.Contains(TutorialController.Language)) codes.Add(TutorialController.Language);
                 var names = codes.ConvertAll(LanguageLabel);
-                EditorGUILayout.LabelField("Language", GUILayout.Width(60));
+                EditorGUILayout.LabelField(UiText.Get("language"), GUILayout.Width(70));
                 int language = EditorGUILayout.Popup(codes.IndexOf(TutorialController.Language), names.ToArray());
                 if (language >= 0 && codes[language] != TutorialController.Language) TutorialController.Language = codes[language];
-                EditorGUILayout.LabelField("Level", GUILayout.Width(40));
-                int level = EditorGUILayout.Popup(System.Array.IndexOf(TutorialController.Levels, TutorialController.Level), new[] { "Beginner", "Intermediate", "Advanced" });
+                EditorGUILayout.LabelField(UiText.Get("level"), GUILayout.Width(50));
+                int level = EditorGUILayout.Popup(System.Array.IndexOf(TutorialController.Levels, TutorialController.Level), new[] { UiText.Get("beginner"), UiText.Get("intermediate"), UiText.Get("advanced") });
                 if (level >= 0 && TutorialController.Levels[level] != TutorialController.Level) TutorialController.Level = TutorialController.Levels[level];
-                bool hints = GUILayout.Toggle(TutorialController.Hints, "Hints", GUILayout.Width(52));
+                bool hints = GUILayout.Toggle(TutorialController.Hints, UiText.Get("hints"), GUILayout.Width(70));
                 if (hints != TutorialController.Hints) TutorialController.Hints = hints;
             }
         }
@@ -95,10 +95,10 @@ namespace Ruvyxo.Tutorials.Editor
             using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
             {
                 if (_paths.Count > 0) _selected = EditorGUILayout.Popup(_selected, _names.ToArray(), EditorStyles.toolbarPopup);
-                else GUILayout.Label("No *.tutorial.json found", EditorStyles.toolbarButton);
+                else GUILayout.Label(UiText.Get("noTutorials"), EditorStyles.toolbarButton);
                 using (new EditorGUI.DisabledScope(_paths.Count == 0))
-                    if (GUILayout.Button("Start", EditorStyles.toolbarButton, GUILayout.Width(50))) LoadSelected();
-                if (GUILayout.Button("Open file…", EditorStyles.toolbarButton, GUILayout.Width(70)))
+                    if (GUILayout.Button(UiText.Get("start"), EditorStyles.toolbarButton, GUILayout.Width(70))) LoadSelected();
+                if (GUILayout.Button(UiText.Get("openFile"), EditorStyles.toolbarButton, GUILayout.Width(100)))
                 {
                     string file = EditorUtility.OpenFilePanel("Open a tutorial", "", "json");
                     if (!string.IsNullOrEmpty(file)) TutorialController.Load(File.ReadAllText(file));
@@ -110,12 +110,12 @@ namespace Ruvyxo.Tutorials.Editor
 
             if (!string.IsNullOrEmpty(TutorialController.LoadError))
             {
-                EditorGUILayout.HelpBox("The tutorial is not valid:\n" + TutorialController.LoadError, MessageType.Error);
+                EditorGUILayout.HelpBox(UiText.Get("invalidTutorial") + "\n" + TutorialController.LoadError, MessageType.Error);
                 return;
             }
             if (TutorialController.Session == null)
             {
-                EditorGUILayout.HelpBox("Pick a tutorial and press Start.", MessageType.Info);
+                EditorGUILayout.HelpBox(UiText.Get("pickAndStart"), MessageType.Info);
                 return;
             }
 
@@ -125,18 +125,18 @@ namespace Ruvyxo.Tutorials.Editor
             var step = TutorialController.Current;
             if (TutorialController.Completed)
             {
-                GUILayout.Label("Tutorial completed!", _title);
-                GUILayout.Label("Nice work. You can restart it or pick another tutorial.", _body);
+                GUILayout.Label(UiText.Get("completedTitle"), _title);
+                GUILayout.Label(UiText.Get("completedBody"), _body);
             }
             else if (TutorialController.Failed)
             {
-                EditorGUILayout.HelpBox(string.IsNullOrEmpty(step.Notice) ? "The tutorial stopped." : step.Notice, MessageType.Error);
+                EditorGUILayout.HelpBox(string.IsNullOrEmpty(step.Notice) ? UiText.Get("tutorialStopped") : step.Notice, MessageType.Error);
             }
             else
             {
                 Rect bar = GUILayoutUtility.GetRect(1, 6, GUILayout.ExpandWidth(true));
                 EditorGUI.ProgressBar(bar, step.Total == 0 ? 0 : (step.Index - 1f) / step.Total, "");
-                GUILayout.Label("Step " + step.Index + " of " + step.Total, EditorStyles.miniLabel);
+                GUILayout.Label(UiText.Get("stepOf", step.Index, step.Total), EditorStyles.miniLabel);
                 GUILayout.Label(step.Title, _title);
                 if (step.Description.Length > 0) GUILayout.Label(step.Description, _body);
                 if (step.Hint.Length > 0) EditorGUILayout.HelpBox(step.Hint, MessageType.None);
@@ -148,12 +148,12 @@ namespace Ruvyxo.Tutorials.Editor
             {
                 using (new EditorGUI.DisabledScope(!TutorialController.Running))
                 {
-                    if (GUILayout.Button("Show me")) TutorialController.ShowMe();
-                    if (GUILayout.Button("Do it for me")) TutorialController.DoIt();
-                    if (GUILayout.Button("Confirm")) TutorialController.Confirm();
-                    if (GUILayout.Button("Skip")) TutorialController.Skip();
+                    if (GUILayout.Button(UiText.Get("showMe"))) TutorialController.ShowMe();
+                    if (GUILayout.Button(UiText.Get("doItForMe"))) TutorialController.DoIt();
+                    if (GUILayout.Button(UiText.Get("confirmStep"))) TutorialController.Confirm();
+                    if (GUILayout.Button(UiText.Get("skip"))) TutorialController.Skip();
                 }
-                if (GUILayout.Button("Restart")) TutorialController.Restart();
+                if (GUILayout.Button(UiText.Get("restart"))) TutorialController.Restart();
             }
             GUILayout.Space(4);
         }

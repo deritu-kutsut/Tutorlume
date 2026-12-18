@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ruvyxo.dev/schemas/ui.schema.json",
+  "title": "Ruvyxo panel text table",
+  "description": "Translations of the labels the host panels show (buttons, progress, dialogs). English is built into each host.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "kind",
+    "locale",
+    "strings"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": "1.0"
+    },
+    "kind": {
+      "const": "ui"
+    },
+    "locale": {
+      "type": "string",
+      "pattern": "^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})*$"
+    },
+    "strings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "stepOf": {
+          "type": "string"
+        },
+        "showMe": {
+          "type": "string"
+        },
+        "doItForMe": {
+          "type": "string"
+        },
+        "confirmStep": {
+          "type": "string"
+        },
+        "skip": {
+          "type": "string"
+        },
+        "restart": {
+          "type": "string"
+        },
+        "allTutorials": {
+          "type": "string"
+        },
+        "start": {
+          "type": "string"
+        },
+        "chooseTutorial": {
+          "type": "string"
+        },
+        "openFile": {
+          "type": "string"
+        },
+        "noTutorials": {
+          "type": "string"
+        },
+        "pickAndStart": {
+          "type": "string"
+        },
+        "invalidTutorial": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string"
+        },
+        "hints": {
+          "type": "string"
+        },
+        "languageAuto": {
+          "type": "string"
+        },
+        "languageDefault": {
+          "type": "string"
+        },
+        "beginner": {
+          "type": "string"
+        },
+        "intermediate": {
+          "type": "string"
+        },
+        "advanced": {
+          "type": "string"
+        },
+        "completedTitle": {
+          "type": "string"
+        },
+        "completedBody": {
+          "type": "string"
+        },
+        "tutorialStopped": {
+          "type": "string"
+        },
+        "confirmAction": {
+          "type": "string"
+        },
+        "confirmYes": {
+          "type": "string"
+        },
+        "confirmNo": {
+          "type": "string"
+        },
+        "actionFailed": {
+          "type": "string"
+        },
+        "handOnly": {
+          "type": "string"
+        },
+        "lookAt": {
+          "type": "string"
+        },
+        "windowExplorer": {
+          "type": "string"
+        },
+        "windowProperties": {
+          "type": "string"
+        },
+        "windowOutput": {
+          "type": "string"
+        },
+        "commandsHelp": {
+          "type": "string"
+        },
+        "terminalStep": {
+          "type": "string"
+        },
+        "terminalConfirm": {
+          "type": "string"
+        },
+        "terminalCompleted": {
+          "type": "string"
+        },
+        "terminalStopped": {
+          "type": "string"
+        },
+        "terminalYesNo": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

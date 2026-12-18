@@ -49,7 +49,14 @@ jobs:
           for path in glob.glob("examples/strings/*.json"):
               jsonschema.validate(json.load(open(path)), strings)
               print("valid:", path)
+          ui = json.load(open("schemas/ui.schema.json"))
+          jsonschema.Draft202012Validator.check_schema(ui)
+          for path in glob.glob("examples/ui/*.json"):
+              jsonschema.validate(json.load(open(path, encoding="utf-8")), ui)
+              print("valid:", path)
           PY
+      - name: Panel label tables stay in sync
+        run: python tests/check_ui_tables.py
 
   luau-port:
     runs-on: ubuntu-latest
