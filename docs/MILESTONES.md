@@ -10,7 +10,7 @@
 | M5 | Roblox Studio: Luau port (`ports/luau`, 14 vectors) + plugin host (`hosts/roblox`) | plugin builds and its adapter passes under Lune; never run inside Studio |
 | M6 | Authoring tool: node editor + step editor (`authoring/`) | built, validator matches the core on 33 cases; live test against the simulator not done |
 | M7 | Unreal Engine host (Slate) | plugin built and tested on UE 5.8 (automation test); panel not viewed on screen |
-| M8 | Mine-imator bridge (experimental, no official plugin API) | client + TCP/file transports; GML bridge patch built into a real Mine-imator and answers the read path; create/select/set/get verified in a real session; full tutorial run pending (patched build crashes on its own; see bridge/README.md) |
+| M8 | Mine-imator bridge (experimental, no official plugin API) | client + TCP/file transports; GML bridge patch built into a real Mine-imator and answers the read path; full tutorial run completed against the real app (Release and AddressSanitizer builds); see bridge/README.md |
 | M9 | Localization (string tables, locale negotiation) and learner profiles (levels, hints) | core + C ABI + Luau port + schemas done and tested; language/level/hints selectors in the Unity, Unreal, Roblox panels and the terminal hosts (tested through controllers; Unity, Unreal and Roblox panels checked on screen in Spanish and fitted to narrow widths); panel labels translatable; authoring tool edits levels and translations |
 
 Demo target for M3+M4: `examples/first-object.tutorial.json` runs unchanged in Unity and JasperEngine.

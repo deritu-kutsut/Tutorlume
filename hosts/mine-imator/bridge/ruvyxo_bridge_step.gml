@@ -74,6 +74,8 @@ function string_split_simple(text)
 	return array(string_copy(text, 1, dot - 1), string_copy(text, dot + 1, string_length(text) - dot))
 }
 
+// Editor variables are always written as app.<name>: in the C++ that CppGen generates, an unqualified name inside a plain
+// script is looked up in the dynamic member table instead of the app field and reads uninitialised memory.
 function ruvyxo_bridge_execute(action, args)
 {
 	if (action = "editor.open_panel")
@@ -96,11 +98,11 @@ function ruvyxo_bridge_execute(action, args)
 
 		// "Place new objects" would start the interactive placing mode, which depends on the mouse and the 3D view
 		// and crashed the app when driven from the step event. Create without it.
-		var place = setting_place_new;
-		setting_place_new = false
-		bench_settings.type = type
+		var place = app.setting_place_new;
+		app.setting_place_new = false
+		app.bench_settings.type = type
 		action_bench_create()
-		setting_place_new = place
+		app.setting_place_new = place
 
 		var created = null;
 		with (obj_timeline)
@@ -133,7 +135,7 @@ function ruvyxo_bridge_execute(action, args)
 			return "\"ok\":false,\"error\":\"unsupported property (use position|rotation|scale .x|.y|.z)\""
 
 		action_tl_select_single(found[1])
-		axis_edit = info[1]
+		app.axis_edit = info[1]
 		if (info[0] >= e_value.SCA_X)
 			action_tl_frame_scale(real(args[?"value"]), false)
 		else if (info[0] >= e_value.ROT_X)
@@ -181,12 +183,24 @@ function ruvyxo_bridge_step()
 
 	var rid = string(req[?"id"]), op = req[?"op"], body = "\"ok\":false,\"error\":\"unsupported op\"";
 
-	if (op = "hello")
+	// While assets load, the workbench and interface do not exist yet (app_startup_interface runs afterwards):
+	// touching them crashes the app, so only the handshake is answered normally.
+	var loading = (app.window_state = "load_assets" || app.window_state = "new_assets");
+
+	if (loading && op = "resolve")
+		body = "\"status\":\"unavailable\""
+	else if (loading && op = "selection")
+		body = "\"handle\":\"\""
+	else if (loading && op = "get_property")
+		body = "\"found\":false"
+	else if (loading && op = "execute")
+		body = "\"ok\":false,\"error\":\"Mine-imator is still loading\""
+	else if (op = "hello")
 		body = "\"ok\":true,\"app\":\"mine-imator\",\"version\":\"source-build\",\"protocol\":1"
 	else if (op = "capabilities")
 		body = "\"selection.read\":\"native\",\"objects.inspect\":\"native\",\"actions.execute\":\"native\""
 	else if (op = "selection")
-		body = "\"handle\":\"" + (tl_edit_amount = 1 ? string(tl_edit) : "") + "\""
+		body = "\"handle\":\"" + (app.tl_edit_amount = 1 ? string(app.tl_edit) : "") + "\""
 	else if (op = "resolve")
 	{
 		var ref = req[?"object"], found = ruvyxo_bridge_find(ref[?"name"]);

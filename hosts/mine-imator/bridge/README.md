@@ -25,20 +25,25 @@ One session against the real app ran: create "Hero" -> resolve found -> selectio
 set `position.x`=5 -> `get_property` returns 5. A second run replayed the first-timeline tutorial's requests
 (create Steve -> resolve found -> selection -> get_property) with the core evaluating the goals.
 
+## Verified
+The complete terminal run of `first-timeline.tutorial.json` (create Steve, select, set Position X, finish) against the real app,
+on a Release build and on an AddressSanitizer build (Windows x64). Creating a second object (a cube) in the same session
+works. Three idle launches of the Release build (bridge off, on, off) stayed up for 90 s each.
+
+## The two crashes found (fixed in the script)
+1. **Unqualified editor variables.** `bench_settings.type` compiled to C++ that searched the dynamic member table and read
+   uninitialised memory (`Invalid id ...` in `Asset::Find`). Always write editor variables as `app.<name>`.
+2. **Requests while loading.** The workbench does not exist until assets finish loading (`app_startup_interface`), so the
+   bridge answers "still loading" in `load_assets` / `new_assets` and only the handshake normally.
+
+To find this kind of fault, build with `/fsanitize=address` (MSVC: environment `CL`, plus `/D_DISABLE_STRING_ANNOTATION
+/D_DISABLE_VECTOR_ANNOTATION` for the prebuilt libraries): uninitialised reads show up as ids made of `0xBE` bytes.
+
 ## Not verified
-- The complete terminal run of `first-timeline.tutorial.json` against the real app was NOT completed. Diagnosis of why:
-  the app (this source build, this machine) crashes by itself 15-30 s after launch (access violation in
-  `VarType::SetInt`, called from `app_update_animate`) **when the patch contains the request dispatch code, even with
-  the bridge disabled and even if that code is unreachable**. Without the patch, or with a stub, or with only the helper
-  functions (reply/find/type/property/execute defined but not called, or only the file-reading part), the app ran
-  60-90 s x3 without crashing. Calling `ruvyxo_bridge_find`/`execute`/`reply` from the per-frame hook brings the crash back.
-  It looks like a latent upstream fault (an uninitialised/dangling VarType whose outcome depends on code layout), not a
-  bug in the bridge logic; finding it needs a real debugger on a build with symbols. Linker map + a crash filter
-  (stack scan symbolised against `/MAP`) were enough to locate the faulting function.
-- Because of that, the verified create/select/set/get session above was done on an earlier build of the same code.
-- `setting_place_new` is switched off during create (interactive placing depends on the mouse); that last change
-  compiled but was not exercised before the crashes above.
-- Creating a second object in the same session crashed the app once (before the placing fix); not re-tested.
+- An earlier crash (`VarType::SetInt` from `app_update_animate`, even with the bridge disabled) did not reproduce after the
+  two fixes and a full rebuild; its link to them is not proven.
+- A clean rebuild is needed after changing GML: an incremental build once kept stale objects.
+- Loading takes 20 to 50 s; "Do it" during that time fails with "still loading" and has to be repeated.
 - Only `position|rotation|scale` properties; macOS/Linux builds not tried.
 
 ## Notes for the implementation
