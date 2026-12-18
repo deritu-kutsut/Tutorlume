@@ -13,6 +13,8 @@ Open `index.html` in a browser (or serve the folder: `python -m http.server`).
   the inspector then shows each text with its source underneath and an empty field to fill in (empty = the source text shows through), plus the
   runtime messages. The graph shows translated titles, the header shows how many texts are done, and problems from the string table are listed with their `l10n.*` codes.
   "Save strings" writes `<id>.<locale>.strings.json`; "Open…" accepts a tutorial and several string tables at once.
+- **Panel labels**: the header button opens the translation table for the host panels' own buttons and messages (`kind: ui`).
+  Each row shows the English text; empty rows stay in English; wrong `{0}` placeholders are flagged and block saving. "Save labels" writes `ruvyxo.<locale>.ui.json`.
 - **Problems**: live validation with the core's diagnostic codes; click one to jump to the step.
 - **Open / Save**: reads and writes plain `*.tutorial.json`; empty optional fields are dropped.
 
@@ -26,4 +28,4 @@ RUVYXO_TUTORIAL_LIB=<dll> python -I authoring/parity_test.py   # validator vs th
 - Playing a tutorial inside the editor (a dry run against the simulated editor).
 - Importing node positions from other machines (layout is local).
 - Undo/redo, copy/paste of steps.
-- Editing the panel-label tables (`kind: ui`); translations are kept in the browser until saved.
+- Translations are kept in the browser until saved.

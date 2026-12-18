@@ -247,6 +247,55 @@
     const a = h("a", { href: URL.createObjectURL(blob), download: `${state.doc.id || "tutorial"}.${state.locale}.strings.json` }); a.click(); URL.revokeObjectURL(a.href);
   };
 
+  // ---- panel labels (kind "ui"), independent of the open tutorial ---------------------------------
+  const ui = { tables: {}, locale: "" };
+  try { ui.tables = JSON.parse(localStorage.getItem("ruvyxo.ui") || "{}"); } catch { /* storage may be off */ }
+  const saveUiDraft = () => { try { localStorage.setItem("ruvyxo.ui", JSON.stringify(ui.tables)); } catch { /* storage may be off */ } };
+
+  function addUiLocale(code) {
+    if (!M.LOCALE_PATTERN.test(code || "")) return false;
+    if (!ui.tables[code]) ui.tables[code] = M.newUi(code);
+    ui.locale = code; saveUiDraft(); renderUi(); return true;
+  }
+  function renderUi() {
+    const dlg = $("uiDialog"); dlg.innerHTML = "";
+    if (!ui.tables[ui.locale]) ui.locale = Object.keys(ui.tables).sort()[0] || "";
+    const table = ui.tables[ui.locale];
+    const select = h("select", {}, Object.keys(ui.tables).sort().map((c) => h("option", { value: c, selected: c === ui.locale }, c)));
+    select.addEventListener("change", () => { ui.locale = select.value; renderUi(); });
+    const summary = h("p", { style: "color:var(--dim)" });
+    const save = h("button", { onclick: () => {
+      const blob = new Blob([JSON.stringify(M.cleanUi(table), null, 2) + "\n"], { type: "application/json" });
+      const a = h("a", { href: URL.createObjectURL(blob), download: `ruvyxo.${ui.locale}.ui.json` }); a.click(); URL.revokeObjectURL(a.href);
+    } }, "Save labels");
+    dlg.append(h("h2", {}, "Panel labels"), h("div", { class: "row" }, select,
+      h("button", { onclick: () => { const code = (prompt("Language code (for example es, pt-BR, fr):") || "").trim(); if (code && !addUiLocale(code)) alert("Not a valid language code."); } }, "+ Language"),
+      h("button", { onclick: () => $("file").click() }, "Open…"), save, h("button", { onclick: () => dlg.close() }, "Close")), summary);
+    if (!table) { summary.textContent = "Add a language, or open a *.ui.json table."; save.disabled = true; return; }
+    const rows = {};
+    const check = () => {
+      const issues = M.validateUi(table);
+      const errors = issues.filter((i) => i.severity === "error");
+      for (const [key, row] of Object.entries(rows)) {
+        const issue = errors.find((i) => i.path === "/strings/" + key);
+        row.className = issue ? "bad" : ""; row.title = issue ? issue.message : "";
+      }
+      const missing = issues.filter((i) => i.code === "ui.missing_label").length;
+      const total = Object.keys(M.UI_ENGLISH).length;
+      summary.textContent = `${total - missing} of ${total} labels translated; empty ones stay in English.` + (errors.length ? ` ${errors.length} problem(s): ${errors[0].message}.` : "");
+      save.disabled = errors.length > 0;
+    };
+    const body = h("table");
+    for (const [key, english] of Object.entries(M.UI_ENGLISH)) {
+      const input = h("input", { type: "text" }); input.value = table.strings[key] || "";
+      input.addEventListener("input", () => { if (input.value) table.strings[key] = input.value; else delete table.strings[key]; saveUiDraft(); check(); });
+      rows[key] = h("tr", {}, h("td", {}, english, h("div", { class: "src" }, key)), h("td", {}, input));
+      body.append(rows[key]);
+    }
+    dlg.append(body); check();
+  }
+  $("bUi").onclick = () => { renderUi(); $("uiDialog").showModal(); };
+
   function nextEditor(step) {
     const ids = ["$end", ...state.doc.steps.map((s) => s.id)];
     const box = h("div", {});
@@ -297,7 +346,13 @@
   async function openFiles(files) {
     const docs = [];
     for (const f of files) { try { docs.push(JSON.parse(await f.text())); } catch (err) { alert(`${f.name} is not valid JSON: ${err.message}`); } }
-    const tutorial = docs.find((x) => x && x.kind !== "strings");
+    for (const t of docs.filter((x) => x && x.kind === "ui")) {
+      const bad = M.validateUi(t).find((i) => i.code === "ui.wrong_document" || i.code === "ui.bad_locale");
+      if (bad) { alert(`Panel-label table rejected: ${bad.message}`); continue; }
+      ui.tables[t.locale] = t; ui.locale = t.locale; saveUiDraft(); renderUi();
+      if (!$("uiDialog").open) $("uiDialog").showModal();
+    }
+    const tutorial = docs.find((x) => x && x.kind !== "strings" && x.kind !== "ui");
     if (tutorial) setDoc(tutorial);
     for (const t of docs.filter((x) => x && x.kind === "strings")) {
       if (t.tutorialId !== state.doc.id) { alert(`The string table '${t.locale}' belongs to '${t.tutorialId}', not to '${state.doc.id}'.`); continue; }
@@ -322,5 +377,5 @@
   };
 
   try { setDoc(JSON.parse(localStorage.getItem("ruvyxo.draft")) || M.newTutorial()); } catch { setDoc(M.newTutorial()); }
-  window.__author = { state, setDoc, addLocale, openFiles, validate: () => M.validate(state.doc), exportJson: () => JSON.stringify(M.clean(state.doc), null, 2) };
+  window.__author = { state, ui, addUiLocale, setDoc, addLocale, openFiles, validate: () => M.validate(state.doc), exportJson: () => JSON.stringify(M.clean(state.doc), null, 2) };
 })();

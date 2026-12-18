@@ -22,6 +22,7 @@ namespace Ruvyxo.Tutorials.Editor
             ["openFile"] = "Open file…",
             ["noTutorials"] = "No *.tutorial.json found",
             ["pickAndStart"] = "Pick a tutorial and press Start.",
+            ["fileUnreadable"] = "The tutorial file could not be read.",
             ["invalidTutorial"] = "The tutorial is not valid:",
             ["language"] = "Language",
             ["level"] = "Level",

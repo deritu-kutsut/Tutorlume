@@ -15,6 +15,7 @@
     "openFile": "Abrir archivo…",
     "noTutorials": "No se encontró ningún *.tutorial.json",
     "pickAndStart": "Elige un tutorial y pulsa Iniciar.",
+    "fileUnreadable": "No se pudo leer el archivo del tutorial.",
     "invalidTutorial": "El tutorial no es válido:",
     "language": "Idioma",
     "level": "Nivel",

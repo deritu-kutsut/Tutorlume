@@ -35,6 +35,9 @@
   .issue { cursor:pointer; padding:1px 0; } .issue:hover { color:var(--amber); } .issue b { color:var(--red); font-weight:600; } .ok { color:var(--green); }
   .src { color:var(--dim); font-size:11px; margin:0 0 2px; white-space:pre-wrap; border-left:2px solid var(--line); padding-left:6px; }
   details summary { cursor:pointer; color:var(--dim); margin:6px 0; }
+  dialog { width:min(760px,92vw); max-height:86vh; background:var(--panel, #1b1d23); color:inherit; border:1px solid var(--line); border-radius:8px; }
+  dialog table { width:100%; border-collapse:collapse; } dialog td { padding:3px 6px; vertical-align:top; } dialog td input { width:100%; }
+  dialog tr.bad input { border-color:#e66; }
   .warn { color:var(--amber); } .info { color:var(--dim); }
   pre { margin:0; white-space:pre-wrap; font:12px/1.4 ui-monospace, Consolas, monospace; }
 </style>
@@ -43,7 +46,8 @@
 <header>
   <h1>Ruvyxo Tutorial Author</h1>
   <button id="bNew">New</button>
-  <button id="bOpen">Open…</button><input id="file" type="file" accept=".json,application/json" multiple hidden>
+  <button id="bOpen">Open…</button><dialog id="uiDialog"></dialog>
+<input id="file" type="file" accept=".json,application/json" multiple hidden>
   <button id="bSample">Sample</button>
   <button class="primary" id="bSave">Save .tutorial.json</button>
   <button id="bAdd">+ Step</button>
@@ -52,6 +56,7 @@
   <select id="locale" title="Edit the source text or a translation"></select>
   <button id="bLang">+ Language</button>
   <button id="bSaveStrings" disabled>Save strings</button>
+  <button id="bUi" title="Translate the buttons and messages of the tutorial panels">Panel labels</button>
   <span id="status" style="color:var(--dim);margin-left:auto"></span>
 </header>
 <main>

@@ -65,6 +65,9 @@
         "pickAndStart": {
           "type": "string"
         },
+        "fileUnreadable": {
+          "type": "string"
+        },
         "invalidTutorial": {
           "type": "string"
         },

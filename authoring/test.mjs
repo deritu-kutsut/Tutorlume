@@ -55,4 +55,15 @@ M.setTopText(fresh, "messages", "manualOnly", ""); assert.equal(fresh.messages, 
 assert.deepEqual(M.validateStrings(loc, { ...fresh, tutorialId: "x" }).map((i) => i.code), ["l10n.wrong_tutorial"]);
 fresh.steps = { ghost: { title: "x" }, "add-component": { title: "" } };
 assert.deepEqual(Object.keys(M.cleanStrings(fresh).steps || {}), ["ghost"], "clean drops empty entries and keeps the rest");
+// 5) Panel-label tables.
+const uiDir = path.join(root, "examples/ui");
+assert.deepEqual(M.UI_ENGLISH, JSON.parse(fs.readFileSync(path.join(uiDir, "ruvyxo.en.ui.json"), "utf8")).strings, "built-in catalog matches the English table");
+const esUi = JSON.parse(fs.readFileSync(path.join(uiDir, "ruvyxo.es.ui.json"), "utf8"));
+assert.deepEqual(M.validateUi(esUi), [], "shipped Spanish labels are complete");
+const fr = M.newUi("fr");
+assert.equal(M.validateUi(fr).filter((i) => i.code === "ui.missing_label").length, Object.keys(M.UI_ENGLISH).length);
+fr.strings = { stepOf: "Étape {0}", nope: "x", skip: 3, start: "Démarrer" };
+assert.deepEqual(M.validateUi(fr).filter((i) => i.severity === "error").map((i) => i.code).sort(), ["ui.placeholders", "ui.unknown_label", "ui.wrong_type"]);
+assert.deepEqual(M.cleanUi({ ...fr, strings: { start: "Démarrer", skip: "", nope: "x" } }).strings, { start: "Démarrer" });
+assert.deepEqual(M.validateUi({ kind: "strings" }).map((i) => i.code), ["ui.wrong_document"]);
 console.log(`authoring model: ${docs.length} documents clean, all checks passed`);

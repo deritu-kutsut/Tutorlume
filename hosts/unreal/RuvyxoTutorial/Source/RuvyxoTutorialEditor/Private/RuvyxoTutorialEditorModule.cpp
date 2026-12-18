@@ -146,7 +146,7 @@ public:
 		FString Json;
 		if (!FFileHelper::LoadFileToString(Json, *Paths[Index]))
 		{
-			Notice = FText::FromString(TEXT("The tutorial file could not be read."));
+			Notice = T(TEXT("fileUnreadable"));
 			return;
 		}
 		FString Error;
@@ -268,6 +268,7 @@ private:
 		{TEXT("openFile"), TEXT("Open file…")},
 		{TEXT("noTutorials"), TEXT("No *.tutorial.json found")},
 		{TEXT("pickAndStart"), TEXT("Pick a tutorial and press Start.")},
+		{TEXT("fileUnreadable"), TEXT("The tutorial file could not be read.")},
 		{TEXT("invalidTutorial"), TEXT("The tutorial is not valid:")},
 		{TEXT("language"), TEXT("Language")},
 		{TEXT("level"), TEXT("Level")},
