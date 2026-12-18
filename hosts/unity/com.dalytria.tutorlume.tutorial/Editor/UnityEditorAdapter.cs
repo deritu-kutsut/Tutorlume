@@ -222,6 +222,11 @@ namespace Tutorlume.Tutorials.Editor
                 case "editor.open_panel":
                     return HighlightService.PanelKnown(Str(args, "panel")) && HighlightService.Highlight("editor." + Str(args, "panel"), true, "Tutorial") ? Ok() : Fail("unknown panel '" + Str(args, "panel") + "'");
                 case "editor.focus_element":
+                    if (TutorialExtensions.Handles(Str(args, "element")))
+                    {
+                        string problem2 = TutorialExtensions.Run(Str(args, "element"));
+                        return problem2 == null ? Ok() : Fail(problem2);
+                    }
                     return HighlightService.Highlight(Str(args, "element"), true) ? Ok() : Fail("cannot highlight '" + Str(args, "element") + "' in this editor");
                 case "editor.select_object":
                     problem = Single(Sub(args, "object"), out go);

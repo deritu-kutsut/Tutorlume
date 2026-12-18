@@ -17,6 +17,9 @@ namespace Tutorlume.Tutorials.Editor
             Actions[prefix] = run;
         }
 
+        // A tool's own element ids ("prefix.rest") are also shown by its run handler.
+        public static bool Handles(string name) => Find(Actions, name, out _, out _);
+
         public static bool Check(string name) => Find(Checks, name, out var check, out var rest) && check(rest);
 
         public static string Run(string name) => Find(Actions, name, out var run, out var rest) ? run(rest) : "unknown host action '" + name + "'";
