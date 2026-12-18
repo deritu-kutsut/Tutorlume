@@ -89,6 +89,7 @@
       "id": "set-mass",
       "title": "Set the mass to 2",
       "description": "Change Mass in the Rigidbody to 2.",
+      "hint": "In JasperEngine, Mass appears after you set Body Type to Dynamic.",
       "highlight": "editor.inspector",
       "goal": {
         "type": "property-equals",

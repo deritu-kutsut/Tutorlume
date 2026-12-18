@@ -17,7 +17,7 @@
     "create-object": { "title": "Crea un objeto llamado Player", "description": "Crea un objeto vacío nuevo en la jerarquía y llámalo Player." },
     "select-object": { "title": "Selecciona Player", "description": "Haz clic en Player en la jerarquía para que el inspector lo muestre." },
     "add-component": { "title": "Añade un Rigidbody", "description": "Usa el botón Add Component del inspector y elige Rigidbody.", "hint": "Consejo: el cuadro de búsqueda encuentra componentes por nombre." },
-    "set-mass": { "title": "Pon la masa en 2", "description": "Cambia Mass en el Rigidbody a 2." },
+    "set-mass": { "title": "Pon la masa en 2", "description": "Cambia Mass en el Rigidbody a 2.", "hint": "En JasperEngine, Mass aparece después de poner Body Type en Dynamic." },
     "finish": { "title": "¡Listo!", "description": "Pulsa Confirmar para terminar el tutorial." }
   }
 }

@@ -15,6 +15,8 @@ Set `RUVYXO_TUTORIAL_LIB` to the shared library if it is not under `build/`.
   The editor was served over MCP HTTP (`jasperengine-editor-cmd mcp --create <dir> --http-port 47615 --no-stdio`);
   changes "by hand" were made with MCP calls, not by clicking in the editor UI.
 - `test_jasper_host.py` runs the same tutorial through the real core against a **fake** editor, no editor needed.
+- A Rigidbody is added as a static body, and the inspector hides Mass until Body Type is Dynamic (the tutorial
+  hints at it; "Do it for me" sets it).
 - On Windows pass `--editor <path>/jasperengine-editor-cmd.exe`.
 - Jasper has no event stream over MCP, so `events.subscribe` is reported unsupported and such steps fall back to
   manual confirmation.

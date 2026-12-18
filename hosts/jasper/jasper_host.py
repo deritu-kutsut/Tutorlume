@@ -157,6 +157,7 @@ class JasperAdapter:
             fields = {args["property"]: args["value"]}
             if _key(args["component"]).startswith("rigidbody") and _key(args["property"]) == "mass":
                 fields["automaticMass"] = False  # otherwise the engine computes the mass and ignores this one
+                fields["type"] = "dynamic"  # a static body (the default) has no mass, and the inspector hides the field
             values = {args["component"]: fields}
             self.mcp.call("set_properties", {"entity": int(self._single(args["object"])), "values": values})
         elif action in ("editor.open_panel", "editor.focus_element"):

@@ -71,7 +71,7 @@ def main():
     print("session:", snap["session"], "| tools called:", sorted(set(fake.calls)))
     assert snap["session"] == "completed", snap
     player = next(e for e in fake.entities.values() if e["name"] == "Player")
-    assert player["components"]["rigidbody"] == {"mass": 2, "automaticMass": False}, player
+    assert player["components"]["rigidbody"] == {"mass": 2, "automaticMass": False, "type": "dynamic"}, player
     session.close()
 
     # Language and level: the CLI options pick a table, apply the level and silence hints.

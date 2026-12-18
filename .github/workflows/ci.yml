@@ -41,6 +41,8 @@ jobs:
         run: cmake --build build --config Release
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure
+      - name: Run a tutorial through the shared library (C ABI)
+        run: RUVYXO_TUTORIAL_LIB="$PWD/build/${{ matrix.library }}" python3 hosts/jasper/test_jasper_host.py
       - name: Show architectures and dependencies
         run: |
           file build/${{ matrix.library }}
