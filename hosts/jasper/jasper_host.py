@@ -235,6 +235,7 @@ class Session:
         lib.rte_choose_locale.restype = ctypes.c_char_p
         lib.rte_choose_locale.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_char_p]
         self._lib, self._adapter = lib, adapter
+        self.descriptions = {s.get("id"): s.get("description", "") for s in json.loads(tutorial_json).get("steps", [])}
         self._answer = ctypes.create_string_buffer(1)  # kept alive: the core reads it after the callback returns
 
         def on_request(_user: Any, request: bytes) -> int:
@@ -427,10 +428,11 @@ def open_session(tutorial: Path, adapter: Any, options: argparse.Namespace) -> S
 
 # ---- terminal host --------------------------------------------------------------------------------
 
-def run_terminal(session: Session, ask: Callable[[str], bool], poll: float = 1.0) -> None:
+def run_terminal(session: Session, ask: Callable[[str], bool], poll: float = 1.0, resume: bool = False) -> None:
     import select  # noqa: F401  (stdin polling is platform specific; keep it simple and line based)
     ui = getattr(session, "ui", None) or Ui()
-    session.start()
+    if not resume:  # a restored session is already running
+        session.start()
     print(ui.get("commandsHelp"))
     while True:
         answered = False
@@ -438,6 +440,8 @@ def run_terminal(session: Session, ask: Callable[[str], bool], poll: float = 1.0
             kind = cmd["kind"]
             if kind == "step_shown":
                 print("\n" + ui.get("terminalStep", cmd["index"], cmd["total"], cmd["text"]))
+                if session.descriptions.get(cmd.get("step")):
+                    print(session.descriptions[cmd["step"]])
             elif kind in ("hint", "notice"):
                 print("  " + cmd["text"])
             elif kind == "confirmation_needed":
