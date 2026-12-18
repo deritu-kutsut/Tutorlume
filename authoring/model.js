@@ -27,6 +27,9 @@
     "any": ["conditions"],
     "not": ["condition"],
   };
+  const LEVELS = ["beginner", "intermediate", "advanced"];
+  const MESSAGE_KEYS = ["manualFallback", "manualOnly", "actionCancelled", "actionFailed", "endlessLoop"];
+  const STEP_TEXTS = ["title", "description", "hint"];
   const STEP_KEYS = ["id", "title", "description", "hint", "highlight", "requires", "goal", "show", "doIt", "next", "levels"];
   const ID_RE = /^[a-z0-9][a-z0-9._-]*$/;
   const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -155,7 +158,7 @@
       }
       if (s.levels !== undefined) {
         if (!Array.isArray(s.levels)) err("definition.wrong_type", p + "/levels", "'levels' must be an array of learner levels");
-        else s.levels.forEach((l, li) => { if (!["beginner", "intermediate", "advanced"].includes(l)) err("definition.unknown_level", p + "/levels/" + li, "level must be beginner, intermediate or advanced"); });
+        else s.levels.forEach((l, li) => { if (!LEVELS.includes(l)) err("definition.unknown_level", p + "/levels/" + li, "level must be beginner, intermediate or advanced"); });
       }
       str(s, "title", p, true); str(s, "description", p, false); str(s, "hint", p, false); str(s, "highlight", p, false);
       if (s.requires !== undefined) {
@@ -230,12 +233,84 @@
     for (const k of ["description", "version"]) if (copy[k] === "") delete copy[k];
     for (const s of copy.steps || []) {
       for (const k of ["description", "hint", "highlight"]) if (s[k] === "") delete s[k];
-      for (const k of ["requires", "show", "doIt"]) if (Array.isArray(s[k]) && s[k].length === 0) delete s[k];
+      for (const k of ["requires", "show", "doIt", "levels"]) if (Array.isArray(s[k]) && s[k].length === 0) delete s[k];
     }
     return copy;
   }
 
-  const api = { CATALOG, CAPABILITIES, CONDITIONS, newTutorial, newStep, newCondition, newAction, validate, edges, renameStep, removeStep, clean };
+  // ---- localization: string tables (kind "strings"), mirrors core/src/localization.cpp ------------------
+
+  function newStrings(doc, locale) {
+    return { schemaVersion: "1.0", kind: "strings", tutorialId: doc.id, locale, steps: {} };
+  }
+
+  // Same diagnostics as the core's applyStrings (errors stop at the first document-level problem).
+  function validateStrings(doc, strings) {
+    const out = [];
+    const add = (code, severity, path, message) => out.push({ code, severity, path, message });
+    if (!isObj(strings) || strings.kind !== "strings" || strings.schemaVersion !== "1.0") {
+      add("l10n.wrong_document", "error", "", "not a string table (expected kind 'strings' and schemaVersion 1.0)");
+      return out;
+    }
+    if (strings.tutorialId !== doc.id) {
+      add("l10n.wrong_tutorial", "error", "/tutorialId", `the string table belongs to tutorial '${strings.tutorialId}', not '${doc.id}'`);
+      return out;
+    }
+    const text = (obj, key, path) => { if (obj[key] !== undefined && typeof obj[key] !== "string") add("l10n.wrong_type", "error", `${path}/${key}`, "expected a string"); };
+    text(strings, "title", ""); text(strings, "description", "");
+    if (strings.messages !== undefined) {
+      if (!isObj(strings.messages)) add("l10n.wrong_type", "error", "/messages", "expected an object");
+      else for (const k of MESSAGE_KEYS) text(strings.messages, k, "/messages");
+    }
+    const translated = new Set();
+    if (strings.steps !== undefined) {
+      if (!isObj(strings.steps)) add("l10n.wrong_type", "error", "/steps", "expected an object keyed by step id");
+      else for (const [id, entry] of Object.entries(strings.steps)) {
+        if (!(doc.steps || []).some((st) => st.id === id)) { add("l10n.unknown_step", "warning", "/steps/" + id, `the tutorial has no step '${id}'`); continue; }
+        if (!isObj(entry)) { add("l10n.wrong_type", "error", "/steps/" + id, "expected an object"); continue; }
+        for (const k of STEP_TEXTS) text(entry, k, "/steps/" + id);
+        translated.add(id);
+      }
+    }
+    for (const st of doc.steps || []) if (!translated.has(st.id)) add("l10n.untranslated_step", "info", "/steps/" + st.id, `step '${st.id}' has no translation and keeps its current text`);
+    return out;
+  }
+
+  // Sets one translated text; an empty value removes it so the source text shows through.
+  function setStepText(strings, stepId, field, value) {
+    strings.steps = strings.steps || {};
+    const entry = strings.steps[stepId] || (strings.steps[stepId] = {});
+    if (value === "") delete entry[field]; else entry[field] = value;
+    if (Object.keys(entry).length === 0) delete strings.steps[stepId];
+  }
+  function setTopText(strings, group, key, value) {
+    const target = group ? (strings[group] = strings[group] || {}) : strings;
+    if (value === "") delete target[key]; else target[key] = value;
+    if (group && Object.keys(target).length === 0) delete strings[group];
+  }
+
+  // Counts translatable texts (those the source has) and how many the table covers.
+  function translationProgress(doc, strings) {
+    let total = 0, done = 0;
+    const count = (source, translated) => { if (source) { total++; if (translated) done++; } };
+    count(doc.title, strings.title); count(doc.description, strings.description);
+    for (const st of doc.steps || []) for (const k of STEP_TEXTS) count(st[k], ((strings.steps || {})[st.id] || {})[k]);
+    return { total, done };
+  }
+
+  // Drops empty texts and empty groups so saved tables stay minimal.
+  function cleanStrings(strings) {
+    const copy = JSON.parse(JSON.stringify(strings));
+    for (const k of ["title", "description"]) if (copy[k] === "") delete copy[k];
+    if (isObj(copy.messages)) { for (const k of Object.keys(copy.messages)) if (copy.messages[k] === "") delete copy.messages[k]; if (!Object.keys(copy.messages).length) delete copy.messages; }
+    if (isObj(copy.steps)) for (const [id, entry] of Object.entries(copy.steps)) {
+      if (isObj(entry)) for (const k of Object.keys(entry)) if (entry[k] === "") delete entry[k];
+      if (!isObj(entry) || !Object.keys(entry).length) delete copy.steps[id];
+    }
+    return copy;
+  }
+
+  const api = { LEVELS, MESSAGE_KEYS, newStrings, validateStrings, setStepText, setTopText, translationProgress, cleanStrings, CATALOG, CAPABILITIES, CONDITIONS, newTutorial, newStep, newCondition, newAction, validate, edges, renameStep, removeStep, clean };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.RuvyxoModel = api;
 })(typeof self !== "undefined" ? self : this);

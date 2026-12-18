@@ -19,4 +19,25 @@ add("property-equals without value", (d) => { d.steps[0].goal = { type: "propert
 add("branch to end", (d) => { d.steps[0].next = [{ when: { type: "manual" }, goto: "$end" }]; });
 for (const t of Object.keys(M.CONDITIONS)) add("goal " + t, (d) => { d.steps[0].goal = M.newCondition(t); });
 for (const a of Object.keys(M.CATALOG)) add("doIt " + a, (d) => { d.steps[0].doIt = [M.newAction(a)]; });
-process.stdout.write(JSON.stringify(cases));
+
+// String tables: the core and the authoring validator must report the same codes.
+const strings = [];
+const addStrings = (name, mut) => {
+  const doc = base(); doc.id = "t"; doc.steps[0].id = "a"; doc.steps[1].id = "b";
+  const table = M.newStrings(doc, "es"); mut(table, doc);
+  strings.push({ name, doc, table, codes: [...new Set(M.validateStrings(doc, table).map((e) => e.code))].sort() });
+};
+addStrings("empty table", () => {});
+addStrings("full", (t) => { t.title = "T"; t.description = "D"; t.steps = { a: { title: "A", description: "x", hint: "h" }, b: { title: "B" } }; });
+addStrings("partial", (t) => { t.steps = { a: { title: "A" } }; });
+addStrings("unknown step", (t) => { t.steps = { a: { title: "A" }, b: { title: "B" }, ghost: { title: "G" } }; });
+addStrings("wrong tutorial", (t) => { t.tutorialId = "other"; });
+addStrings("wrong kind", (t) => { t.kind = "tutorial"; });
+addStrings("wrong schema", (t) => { t.schemaVersion = "2.0"; });
+addStrings("title not a string", (t) => { t.title = 5; });
+addStrings("messages not an object", (t) => { t.messages = "x"; });
+addStrings("message not a string", (t) => { t.messages = { manualOnly: 3 }; });
+addStrings("steps not an object", (t) => { t.steps = []; });
+addStrings("entry not an object", (t) => { t.steps = { a: "x", b: { title: "B" } }; });
+addStrings("hint not a string", (t) => { t.steps = { a: { hint: 1 }, b: {} }; });
+process.stdout.write(JSON.stringify({ cases, strings }));

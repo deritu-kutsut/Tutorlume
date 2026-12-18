@@ -33,6 +33,9 @@
   .caps { display:flex; flex-wrap:wrap; gap:4px 10px; } .caps label { display:flex; gap:4px; align-items:center; margin:0; color:var(--text); }
   footer { border-top:1px solid var(--line); background:var(--panel); max-height:150px; overflow:auto; padding:6px 12px; }
   .issue { cursor:pointer; padding:1px 0; } .issue:hover { color:var(--amber); } .issue b { color:var(--red); font-weight:600; } .ok { color:var(--green); }
+  .src { color:var(--dim); font-size:11px; margin:0 0 2px; white-space:pre-wrap; border-left:2px solid var(--line); padding-left:6px; }
+  details summary { cursor:pointer; color:var(--dim); margin:6px 0; }
+  .warn { color:var(--amber); } .info { color:var(--dim); }
   pre { margin:0; white-space:pre-wrap; font:12px/1.4 ui-monospace, Consolas, monospace; }
 </style>
 </head>
@@ -40,11 +43,15 @@
 <header>
   <h1>Ruvyxo Tutorial Author</h1>
   <button id="bNew">New</button>
-  <button id="bOpen">Open…</button><input id="file" type="file" accept=".json,application/json" hidden>
+  <button id="bOpen">Open…</button><input id="file" type="file" accept=".json,application/json" multiple hidden>
   <button id="bSample">Sample</button>
   <button class="primary" id="bSave">Save .tutorial.json</button>
   <button id="bAdd">+ Step</button>
   <button id="bJson">JSON</button>
+  <span style="color:var(--dim)">Language</span>
+  <select id="locale" title="Edit the source text or a translation"></select>
+  <button id="bLang">+ Language</button>
+  <button id="bSaveStrings" disabled>Save strings</button>
   <span id="status" style="color:var(--dim);margin-left:auto"></span>
 </header>
 <main>

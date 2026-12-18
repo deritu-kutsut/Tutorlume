@@ -3,7 +3,7 @@
   "use strict";
   const M = window.RuvyxoModel;
   const $ = (id) => document.getElementById(id);
-  const state = { doc: null, sel: null, layout: {}, showJson: false };
+  const state = { doc: null, sel: null, layout: {}, showJson: false, strings: {}, locale: "" }; // strings: locale -> string table
 
   function h(tag, attrs, ...kids) {
     const el = document.createElement(tag);
@@ -19,12 +19,22 @@
   // ---- persistence -------------------------------------------------------------------------
   const layoutKey = () => "ruvyxo.layout." + (state.doc.id || "");
   function loadLayout() { try { state.layout = JSON.parse(localStorage.getItem(layoutKey()) || "{}"); } catch { state.layout = {}; } }
+  const stringsKey = () => "ruvyxo.strings." + (state.doc.id || "");
+  function loadStrings() { try { state.strings = JSON.parse(localStorage.getItem(stringsKey()) || "{}"); } catch { state.strings = {}; } state.locale = ""; }
   function saveDraft() {
-    try { localStorage.setItem("ruvyxo.draft", JSON.stringify(state.doc)); localStorage.setItem(layoutKey(), JSON.stringify(state.layout)); } catch { /* storage may be off */ }
+    try {
+      localStorage.setItem("ruvyxo.draft", JSON.stringify(state.doc)); localStorage.setItem(layoutKey(), JSON.stringify(state.layout));
+      localStorage.setItem(stringsKey(), JSON.stringify(state.strings));
+    } catch { /* storage may be off */ }
   }
   function setDoc(doc) {
     state.doc = doc; state.sel = doc.steps && doc.steps[0] ? doc.steps[0].id : null;
-    loadLayout(); renderAll();
+    loadLayout(); loadStrings(); renderAll();
+  }
+  // The translated title when a language is being edited, else the source title.
+  function shownTitle(step) {
+    const t = state.locale && state.strings[state.locale];
+    return (t && t.steps && t.steps[step.id] && t.steps[step.id].title) || step.title || "(no title)";
   }
   function pos(step, index) {
     if (!state.layout[step.id]) state.layout[step.id] = { x: 40 + (index % 3) * 270, y: 40 + Math.floor(index / 3) * 170 };
@@ -42,7 +52,7 @@
     (state.doc.steps || []).forEach((s, i) => {
       const p = pos(s, i);
       const node = h("div", { class: "node" + (s.id === state.sel ? " sel" : "") + (badSteps.has(i) ? " bad" : ""), style: `left:${p.x}px;top:${p.y}px` },
-        h("div", { class: "n" }, `${i + 1} · ${s.id}`), h("div", { class: "t" }, s.title || "(no title)"),
+        h("div", { class: "n" }, `${i + 1} · ${s.id}`), h("div", { class: "t" }, shownTitle(s)),
         h("div", { class: "g" }, s.goal ? s.goal.type : "no goal"));
       node.addEventListener("pointerdown", (e) => startDrag(e, s, node));
       canvas.append(node);
@@ -156,7 +166,8 @@
   function renderInspector() {
     const el = $("inspector"); el.innerHTML = "";
     const d = state.doc;
-    el.append(h("h2", {}, "Tutorial"), text(d, "id", "id", { onInput: () => { loadLayout(); } }), text(d, "title", "title"), text(d, "version", "version"), text(d, "description", "description", { multiline: true }));
+    if (state.locale) el.append(translationEditor());
+    el.append(h("h2", {}, "Tutorial"), text(d, "id", "id", { onInput: () => { loadLayout(); for (const t of Object.values(state.strings)) t.tutorialId = d.id; } }), text(d, "title", "title"), text(d, "version", "version"), text(d, "description", "description", { multiline: true }));
     const step = d.steps.find((s) => s.id === state.sel);
     if (!step) { el.append(h("p", { style: "color:var(--dim)" }, "Select a step in the graph.")); return; }
     const idx = d.steps.indexOf(step);
@@ -167,6 +178,11 @@
     const idInput = h("input", { type: "text", value: step.id });
     idInput.addEventListener("change", () => { const old = step.id; M.renameStep(d, old, idInput.value); if (state.layout[old]) { state.layout[idInput.value] = state.layout[old]; delete state.layout[old]; } state.sel = idInput.value; renderAll(); });
     el.append(h("label", {}, "id"), idInput, text(step, "title", "title"), text(step, "description", "description", { multiline: true }), text(step, "hint", "hint"), text(step, "highlight", "highlight (e.g. editor.hierarchy)"));
+    el.append(h("h2", {}, "Learner levels"), h("div", { class: "caps" }, M.LEVELS.map((lv) => {
+      const cb = h("input", { type: "checkbox", checked: (step.levels || []).includes(lv) });
+      cb.addEventListener("change", () => { const set = new Set(step.levels || []); cb.checked ? set.add(lv) : set.delete(lv); step.levels = M.LEVELS.filter((x) => set.has(x)); if (!step.levels.length) delete step.levels; touch(); });
+      return h("label", {}, cb, lv);
+    })), h("p", { style: "color:var(--dim);font-size:11px;margin:4px 0" }, "Leave all unchecked to show the step to every level; otherwise it is skipped for the others."));
     el.append(h("h2", {}, "Requires capabilities"), h("div", { class: "caps" }, M.CAPABILITIES.map((c) => {
       const cb = h("input", { type: "checkbox", checked: (step.requires || []).includes(c) });
       cb.addEventListener("change", () => { const set = new Set(step.requires || []); cb.checked ? set.add(c) : set.delete(c); step.requires = [...set]; if (!step.requires.length) delete step.requires; touch(); });
@@ -178,6 +194,59 @@
     el.append(actionsEditor(step, "show", 1, "Show me (risk ≤ 1)"), actionsEditor(step, "doIt", 4, "Do it for me"));
     el.append(h("h2", {}, "Next"), nextEditor(step));
   }
+  // ---- translations ------------------------------------------------------------------------------
+  function translationEditor() {
+    const t = state.strings[state.locale], d = state.doc;
+    const box = h("div", { class: "box" });
+    const progress = M.translationProgress(d, t);
+    box.append(h("h2", { style: "margin-top:2px" }, `Translation · ${state.locale}`),
+      h("p", { style: "color:var(--dim);margin:0 0 4px" }, `${progress.done} of ${progress.total} texts translated. Empty fields keep the source text.`));
+    const tfield = (label, source, get, set, multiline) => {
+      const input = multiline ? h("textarea") : h("input", { type: "text" });
+      input.value = get() || "";
+      input.addEventListener("input", () => { set(input.value); touch(); renderLocale(); });
+      return h("div", {}, h("label", {}, label), h("div", { class: "src" }, source || "(empty in the source)"), input);
+    };
+    box.append(tfield("title", d.title, () => t.title, (v) => M.setTopText(t, null, "title", v)),
+      tfield("description", d.description, () => t.description, (v) => M.setTopText(t, null, "description", v), true));
+    const messages = h("details", {}, h("summary", {}, "Messages the runtime shows"));
+    for (const k of M.MESSAGE_KEYS) messages.append(tfield(k, "", () => (t.messages || {})[k], (v) => M.setTopText(t, "messages", k, v)));
+    box.append(messages);
+    const step = d.steps.find((s) => s.id === state.sel);
+    if (step) {
+      box.append(h("label", { style: "margin-top:10px" }, `Step ${d.steps.indexOf(step) + 1} · ${step.id}`));
+      for (const k of ["title", "description", "hint"]) {
+        box.append(tfield(k, step[k], () => ((t.steps || {})[step.id] || {})[k], (v) => M.setStepText(t, step.id, k, v), k === "description"));
+      }
+    }
+    box.append(h("div", { class: "row", style: "margin-top:8px" }, h("button", { class: "danger", onclick: () => {
+      if (!confirm(`Delete the '${state.locale}' translation?`)) return;
+      delete state.strings[state.locale]; state.locale = ""; renderLocale(); renderAll();
+    } }, "Delete this translation")));
+    return box;
+  }
+  function renderLocale() {
+    const sel = $("locale"); sel.innerHTML = "";
+    sel.append(h("option", { value: "", selected: state.locale === "" }, "Source text"));
+    for (const code of Object.keys(state.strings).sort()) {
+      const p = M.translationProgress(state.doc, state.strings[code]);
+      sel.append(h("option", { value: code, selected: code === state.locale }, `${code} (${p.done}/${p.total})`));
+    }
+    $("bSaveStrings").disabled = !state.locale;
+  }
+  function addLocale(code) {
+    if (!/^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})*$/.test(code || "")) return false;
+    if (!state.strings[code]) state.strings[code] = M.newStrings(state.doc, code);
+    state.locale = code; renderLocale(); renderAll(); return true;
+  }
+  $("locale").onchange = (e) => { state.locale = e.target.value; renderLocale(); renderAll(); };
+  $("bLang").onclick = () => { const code = (prompt("Language code (for example es, pt-BR, fr):") || "").trim(); if (code && !addLocale(code)) alert("Not a valid language code."); };
+  $("bSaveStrings").onclick = () => {
+    const t = state.strings[state.locale]; if (!t) return;
+    const blob = new Blob([JSON.stringify(M.cleanStrings(t), null, 2) + "\n"], { type: "application/json" });
+    const a = h("a", { href: URL.createObjectURL(blob), download: `${state.doc.id || "tutorial"}.${state.locale}.strings.json` }); a.click(); URL.revokeObjectURL(a.href);
+  };
+
   function nextEditor(step) {
     const ids = ["$end", ...state.doc.steps.map((s) => s.id)];
     const box = h("div", {});
@@ -202,23 +271,42 @@
   function renderProblems() {
     const box = $("problems"); box.innerHTML = "";
     const issues = M.validate(state.doc);
-    $("status").textContent = issues.length ? `${issues.length} problem(s)` : "valid";
+    const t = state.locale && state.strings[state.locale];
+    const l10n = t ? M.validateStrings(state.doc, t) : [];
+    const l10nBad = l10n.filter((i) => i.severity !== "info");
+    $("status").textContent = issues.length + l10nBad.length ? `${issues.length + l10nBad.length} problem(s)` : "valid";
     if (state.showJson) { box.append(h("pre", {}, JSON.stringify(M.clean(state.doc), null, 2))); return; }
-    if (!issues.length) { box.append(h("div", { class: "ok" }, "✓ The tutorial is valid.")); return; }
+    const untranslated = l10n.filter((i) => i.code === "l10n.untranslated_step").length;
+    for (const i of l10nBad) box.append(h("div", { class: i.severity === "warning" ? "warn" : "" }, h("b", {}, i.code), `  [${state.locale}] ${i.path || "/"}  ${i.message}`));
+    if (t && untranslated) box.append(h("div", { class: "info" }, `${untranslated} step(s) have no translation in '${state.locale}' yet.`));
+    if (!issues.length) { if (!l10nBad.length) box.append(h("div", { class: "ok" }, "✓ The tutorial is valid.")); return; }
     for (const i of issues) {
       box.append(h("div", { class: "issue", onclick: () => { const m = /^\/steps\/(\d+)/.exec(i.path); if (m && state.doc.steps[+m[1]]) { state.sel = state.doc.steps[+m[1]].id; renderAll(); } } },
         h("b", {}, i.code), `  ${i.path || "/"}  ${i.message}`));
     }
   }
   function touch() { saveDraft(); renderGraph(); renderProblems(); }
-  function renderAll() { renderGraph(); renderInspector(); renderProblems(); saveDraft(); }
+  function renderAll() { renderGraph(); renderInspector(); renderProblems(); renderLocale(); saveDraft(); }
 
   // ---- toolbar ---------------------------------------------------------------------------------
   $("bNew").onclick = () => setDoc(M.newTutorial());
   $("bAdd").onclick = () => { const s = M.newStep(state.doc.steps); state.doc.steps.push(s); state.sel = s.id; renderAll(); };
   $("bJson").onclick = () => { state.showJson = !state.showJson; renderProblems(); };
   $("bOpen").onclick = () => $("file").click();
-  $("file").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { setDoc(JSON.parse(await f.text())); } catch (err) { alert("Not valid JSON: " + err.message); } e.target.value = ""; };
+  // Opens a tutorial and/or string tables (kind "strings"); tables attach to the tutorial they name.
+  async function openFiles(files) {
+    const docs = [];
+    for (const f of files) { try { docs.push(JSON.parse(await f.text())); } catch (err) { alert(`${f.name} is not valid JSON: ${err.message}`); } }
+    const tutorial = docs.find((x) => x && x.kind !== "strings");
+    if (tutorial) setDoc(tutorial);
+    for (const t of docs.filter((x) => x && x.kind === "strings")) {
+      if (t.tutorialId !== state.doc.id) { alert(`The string table '${t.locale}' belongs to '${t.tutorialId}', not to '${state.doc.id}'.`); continue; }
+      if (typeof t.locale !== "string" || !t.locale) { alert("A string table needs a locale."); continue; }
+      state.strings[t.locale] = t; state.locale = t.locale;
+    }
+    renderAll();
+  }
+  $("file").onchange = async (e) => { await openFiles([...e.target.files]); e.target.value = ""; };
   $("bSave").onclick = () => {
     const blob = new Blob([JSON.stringify(M.clean(state.doc), null, 2) + "\n"], { type: "application/json" });
     const a = h("a", { href: URL.createObjectURL(blob), download: (state.doc.id || "tutorial") + ".tutorial.json" }); a.click(); URL.revokeObjectURL(a.href);
@@ -234,5 +322,5 @@
   };
 
   try { setDoc(JSON.parse(localStorage.getItem("ruvyxo.draft")) || M.newTutorial()); } catch { setDoc(M.newTutorial()); }
-  window.__author = { state, setDoc, validate: () => M.validate(state.doc), exportJson: () => JSON.stringify(M.clean(state.doc), null, 2) };
+  window.__author = { state, setDoc, addLocale, openFiles, validate: () => M.validate(state.doc), exportJson: () => JSON.stringify(M.clean(state.doc), null, 2) };
 })();

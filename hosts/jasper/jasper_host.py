@@ -197,9 +197,10 @@ class Session:
         lib = ctypes.CDLL(library or find_library())
         lib.rte_create.restype = ctypes.c_void_p
         lib.rte_create.argtypes = [ctypes.c_char_p, ctypes.POINTER(RteHost)]
-        for name in ("rte_tick", "rte_save", "rte_snapshot", "rte_last_error", "rte_version"):
+        for name in ("rte_tick", "rte_save", "rte_snapshot", "rte_last_error", "rte_version", "rte_diagnostics"):
             getattr(lib, name).restype = ctypes.c_char_p
         lib.rte_last_error.argtypes = [ctypes.c_void_p]
+        lib.rte_diagnostics.argtypes = [ctypes.c_void_p]
         for name in ("rte_tick", "rte_save", "rte_snapshot"):
             getattr(lib, name).argtypes = [ctypes.c_void_p]
         for name in ("rte_start", "rte_show_me", "rte_do_it"):
@@ -232,6 +233,7 @@ class Session:
 
     version = property(lambda self: self._lib.rte_version().decode())
 
+    def diagnostics(self) -> list[dict]: return json.loads(self._lib.rte_diagnostics(self._rt))
     def localize(self, strings_json: str) -> bool: return bool(self._lib.rte_localize(self._rt, strings_json.encode()))
     def set_profile(self, level: str, hints: bool = True) -> bool:
         return bool(self._lib.rte_set_profile(self._rt, json.dumps({"level": level, "showHints": hints}).encode()))

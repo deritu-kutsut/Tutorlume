@@ -37,4 +37,22 @@ M.renameStep(d, d.steps[1].id, "second"); assert.equal(d.steps[0].next[0].goto, 
 M.removeStep(d, "second"); assert.equal(d.steps[0].next, undefined); assert.deepEqual(M.validate(d), []);
 for (const t of Object.keys(M.CONDITIONS)) { const g = base(); g.steps[0].goal = M.newCondition(t); assert.deepEqual(M.validate(g), [], t); }
 for (const a of Object.keys(M.CATALOG)) { const g = base(); g.steps[0].doIt = [M.newAction(a)]; assert.deepEqual(M.validate(g), [], a); }
+// 4) Localization: levels, string tables and their helpers.
+d = base(); d.steps[0].levels = ["beginner"]; assert.deepEqual(M.validate(d), []);
+d.steps[0].levels = ["expert"]; assert.ok(codes(d).includes("definition.unknown_level"));
+d.steps[0].levels = []; assert.equal(M.clean(d).steps[0].levels, undefined, "empty levels are not saved");
+const loc = JSON.parse(fs.readFileSync(path.join(root, "examples/first-object.tutorial.json"), "utf8"));
+const es = JSON.parse(fs.readFileSync(path.join(root, "examples/strings/first-object.es.strings.json"), "utf8"));
+assert.deepEqual(M.validateStrings(loc, es), [], "shipped Spanish table is clean");
+assert.deepEqual(M.translationProgress(loc, es), { total: M.translationProgress(loc, es).total, done: M.translationProgress(loc, es).total }, "fully translated");
+const fresh = M.newStrings(loc, "fr");
+assert.deepEqual(M.validateStrings(loc, fresh).map((i) => i.code), Array(loc.steps.length).fill("l10n.untranslated_step"));
+M.setStepText(fresh, "create-object", "title", "Créez Player"); M.setTopText(fresh, null, "title", "Premier objet"); M.setTopText(fresh, "messages", "manualOnly", "À la main");
+assert.equal(fresh.steps["create-object"].title, "Créez Player");
+assert.equal(M.translationProgress(loc, fresh).done, 2);
+M.setStepText(fresh, "create-object", "title", ""); assert.equal(fresh.steps["create-object"], undefined, "an emptied step entry disappears");
+M.setTopText(fresh, "messages", "manualOnly", ""); assert.equal(fresh.messages, undefined, "an emptied group disappears");
+assert.deepEqual(M.validateStrings(loc, { ...fresh, tutorialId: "x" }).map((i) => i.code), ["l10n.wrong_tutorial"]);
+fresh.steps = { ghost: { title: "x" }, "add-component": { title: "" } };
+assert.deepEqual(Object.keys(M.cleanStrings(fresh).steps || {}), ["ghost"], "clean drops empty entries and keeps the rest");
 console.log(`authoring model: ${docs.length} documents clean, all checks passed`);
