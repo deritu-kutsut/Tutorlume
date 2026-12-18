@@ -37,6 +37,8 @@ public:
     virtual bool hasComponent(const std::string& handle, const std::string& component) = 0;
     virtual std::optional<json::Value> getProperty(const std::string& handle, const std::string& component, const std::string& property) = 0;
     virtual ActionResult execute(const ActionSpec& action) = 0;
+    // A named condition of the host application (the "host" goal type). Unknown names are false.
+    virtual bool hostCheck(const std::string& name) { (void)name; return false; }
 };
 
 // ---- Runtime -------------------------------------------------------------------------------------

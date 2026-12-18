@@ -36,6 +36,7 @@ namespace Tutorlume.Tutorials.Editor
                     return MiniJson.Serialize(new Dictionary<string, object> { ["result"] = go != null && type != null && go.GetComponent(type) != null });
                 }
                 case "get_property": return GetProperty(req);
+                case "check": return MiniJson.Serialize(new Dictionary<string, object> { ["result"] = TutorialExtensions.Check(Str(req, "name")) });
                 case "execute": return Execute(Str(req, "action"), Sub(req, "args"));
             }
             return "{}";
@@ -213,6 +214,11 @@ namespace Tutorlume.Tutorials.Editor
             GameObject go;
             switch (action)
             {
+                case "host.run":
+                {
+                    string error = TutorialExtensions.Run(Str(args, "name"));
+                    return error == null ? Ok() : Fail(error);
+                }
                 case "editor.open_panel":
                     return HighlightService.PanelKnown(Str(args, "panel")) && HighlightService.Highlight("editor." + Str(args, "panel"), true, "Tutorial") ? Ok() : Fail("unknown panel '" + Str(args, "panel") + "'");
                 case "editor.focus_element":

@@ -18,6 +18,7 @@ local CATALOG = {
 	["editor.create_folder"] = { risk = 2, args = { "path" } },
 	["editor.set_property"] = { risk = 3, args = { "object", "property", "value" } },
 	["editor.import_asset"] = { risk = 4, args = { "path" } },
+	["host.run"] = { risk = 2, args = { "name" } },
 }
 M.CATALOG = CATALOG
 
@@ -123,6 +124,10 @@ local function condition(diag, v, path, depth)
 		c.action = reqString(diag, v, "action", path, true)
 		if not c.action then return nil end
 		if not CATALOG[c.action] then diag.error("definition.unknown_action", path .. "/action", "unknown action '" .. c.action .. "'") return nil end
+	elseif t == "host" then
+		checkKeys(diag, v, path, set({ "type", "check" }))
+		c.check = reqString(diag, v, "check", path, true)
+		if not c.check then return nil end
 	elseif t == "all" or t == "any" then
 		checkKeys(diag, v, path, set({ "type", "conditions" }))
 		if type(v.conditions) ~= "table" or #v.conditions == 0 then
@@ -516,6 +521,8 @@ function Runtime:evaluate(c)
 		return false
 	elseif k == "action-succeeded" then
 		return self.history.actions[c.action] == true
+	elseif k == "host" then
+		return a.hostCheck ~= nil and a.hostCheck(c.check) == true
 	elseif k == "all" then
 		for _, child in c.children do if not self:evaluate(child) then return false end end
 		return true

@@ -149,6 +149,11 @@ function Adapter:execute(action)
 	if id == "editor.open_panel" or id == "editor.focus_element" then
 		return ok() -- plugins cannot open Studio panels; the panel shows the highlight as text
 	end
+	if id == "host.run" then -- env.extensions = { check = fn(name) -> boolean, run = fn(name) -> error? }
+		if not (env.extensions and env.extensions.run) then return fail("unknown host action") end
+		local problem = env.extensions.run(args.name)
+		return if problem then fail(problem) else ok()
+	end
 	if id == "editor.import_asset" then return fail("import_asset is not supported by the Studio host yet") end
 	if id == "editor.create_folder" then
 		local parent = env.root
@@ -217,6 +222,10 @@ function Adapter:asCore()
 		hasComponent = function(handle, component) return self:hasComponent(handle, component) end,
 		getProperty = function(handle, component, property) return self:getProperty(handle, component, property) end,
 		execute = function(action) return self:execute(action) end,
+		hostCheck = function(name)
+			local extensions = self.env.extensions
+			return extensions ~= nil and extensions.check ~= nil and extensions.check(name) == true
+		end,
 	}
 end
 

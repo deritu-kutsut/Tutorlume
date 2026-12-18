@@ -61,8 +61,10 @@ def _key(name: str) -> str:
 class JasperAdapter:
     """Implements the core's host requests (see tutorlume_tutorial.h) on top of MCP tools."""
 
-    def __init__(self, mcp: Any):
+    def __init__(self, mcp: Any, extensions: Optional[dict] = None):
         self.mcp = mcp
+        # prefix -> (check(rest) -> bool, run(rest) -> error text or None), for "host" goals and "host.run".
+        self.extensions = extensions or {}
 
     # -- request dispatch ----------------------------------------------------------------------
     def handle(self, request: dict) -> dict:
@@ -83,6 +85,10 @@ class JasperAdapter:
             if op == "has_component":
                 wanted = _key(request.get("component", ""))
                 return {"result": any(_key(name) == wanted for name in self.components(request["handle"]))}
+            if op == "check":
+                prefix, _, rest = str(request.get("name", "")).partition(".")
+                handler = self.extensions.get(prefix)
+                return {"result": bool(handler and handler[0](rest))}
             if op == "get_property":
                 return self.get_property(request)
             if op == "execute":
@@ -145,6 +151,11 @@ class JasperAdapter:
 
     def execute(self, action: str, args: dict) -> dict:
         ok = {"ok": True, "error": ""}
+        if action == "host.run":
+            prefix, _, rest = str(args.get("name", "")).partition(".")
+            handler = self.extensions.get(prefix)
+            problem = handler[1](rest) if handler else f"unknown host action '{args.get('name')}'"
+            return {"ok": False, "error": problem} if problem else ok
         if action == "editor.create_object":
             self.mcp.call("create_entity", {"type": "empty", "name": args["name"], "select": False})
         elif action == "editor.select_object":

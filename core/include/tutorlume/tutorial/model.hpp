@@ -87,6 +87,7 @@ enum class ConditionKind {
     PropertyChanged,
     EventReceived,
     ActionSucceeded,
+    Host,
     All,
     Any,
     Not
@@ -99,6 +100,7 @@ struct Condition {
     std::string property;
     std::string event;
     std::string action;
+    std::string check; // Host conditions: a name the host application understands
     json::Value value;
     std::vector<Condition> children;
 };

@@ -12,6 +12,7 @@
     "editor.create_folder": { risk: 2, args: { path: "string" } },
     "editor.set_property": { risk: 3, args: { object: "object", property: "string", value: "json" }, optional: { component: "string" } },
     "editor.import_asset": { risk: 4, args: { path: "string" } },
+    "host.run": { risk: 2, args: { name: "string" } },
   };
   const CAPABILITIES = ["selection.read", "objects.inspect", "ui.highlight", "actions.execute", "actions.undo", "events.subscribe", "ui.blocking", "timeline.inspect"];
   const CONDITIONS = {
@@ -23,6 +24,7 @@
     "property-changed": ["object", "component?", "property"],
     "event-received": ["event"],
     "action-succeeded": ["action"],
+    "host": ["check"],
     "all": ["conditions"],
     "any": ["conditions"],
     "not": ["condition"],
@@ -55,6 +57,7 @@
       case "property-changed": c.object = ref(); c.property = "property"; break;
       case "event-received": c.event = "editor.example"; break;
       case "action-succeeded": c.action = "editor.create_object"; break;
+      case "host": c.check = "app.check"; break;
       case "all": case "any": c.conditions = [{ type: "manual" }]; break;
       case "not": c.condition = { type: "manual" }; break;
     }

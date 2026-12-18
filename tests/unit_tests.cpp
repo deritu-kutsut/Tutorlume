@@ -94,7 +94,7 @@ static void schemaConsistency() {
         CHECK(found);
     }
     const json::Value* condition = defs->find("condition");
-    CHECK(condition && condition->find("oneOf") && condition->find("oneOf")->items().size() == 11);
+    CHECK(condition && condition->find("oneOf") && condition->find("oneOf")->items().size() == 12);
 }
 
 static json::Value parseOrFail(const std::string& text) {
@@ -259,6 +259,31 @@ static void simTests() {
     CHECK(sim.takeEvents().size() == 2);
 }
 
+// "host" goals and "host.run" actions are answered by the application that embeds the engine.
+static void hostTests() {
+    struct HostSim : SimEditor {
+        bool done = false;
+        bool hostCheck(const std::string& name) override { return name == "app.done" && done; }
+        ActionResult execute(const ActionSpec& a) override {
+            if (a.id != "host.run") return SimEditor::execute(a);
+            done = a.args.getString("name") == "app.finish";
+            return {done, done ? "" : "unknown"};
+        }
+    };
+    std::optional<Tutorial> t;
+    const Diagnostics d = load(R"({"schemaVersion":"1.0","id":"host","title":"Host","steps":[{"id":"a","title":"A",
+        "goal":{"type":"host","check":"app.done"},"doIt":[{"action":"host.run","args":{"name":"app.finish"}}]}]})", &t);
+    CHECK(!d.hasErrors() && t.has_value());
+    HostSim sim;
+    Runtime runtime(*t, sim);
+    runtime.start();
+    runtime.tick();
+    CHECK(!sim.done && runtime.session() == SessionState::Running);
+    CHECK(runtime.doItForMe() == ActionOutcome::Executed);
+    runtime.tick();
+    CHECK(sim.done && runtime.session() == SessionState::Completed);
+}
+
 int main() {
     jsonTests();
     loaderTests();
@@ -267,6 +292,7 @@ int main() {
     localizationTests();
     profileTests();
     simTests();
+    hostTests();
     std::cout << g_passed << " checks passed, " << g_failed << " failed\n";
     return g_failed == 0 ? 0 : 1;
 }

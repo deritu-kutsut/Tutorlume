@@ -41,6 +41,7 @@ const std::vector<ActionInfo>& actionCatalog() {
         {"editor.create_folder", 2, "path"},
         {"editor.set_property", 3, "object,property,value"},
         {"editor.import_asset", 4, "path"},
+        {"host.run", 2, "name"}, // an action the host application registered; unknown names fail
     };
     return kCatalog;
 }
@@ -139,6 +140,10 @@ struct Loader {
                 diag.error("definition.unknown_action", path + "/action", "unknown action '" + c.action + "'");
                 return std::nullopt;
             }
+        } else if (type == "host") {
+            checkKeys(v, path, {"type", "check"});
+            c.kind = ConditionKind::Host;
+            if (!requireString(v, "check", path, c.check)) return std::nullopt;
         } else if (type == "all" || type == "any") {
             checkKeys(v, path, {"type", "conditions"});
             c.kind = type == "all" ? ConditionKind::All : ConditionKind::Any;

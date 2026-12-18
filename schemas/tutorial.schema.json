@@ -65,7 +65,8 @@
         "editor.add_component",
         "editor.create_folder",
         "editor.set_property",
-        "editor.import_asset"
+        "editor.import_asset",
+        "host.run"
       ]
     },
     "objectRef": {
@@ -640,6 +641,23 @@
               "const": "event-received"
             },
             "event": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "check"
+          ],
+          "properties": {
+            "type": {
+              "const": "host"
+            },
+            "check": {
               "type": "string",
               "minLength": 1
             }

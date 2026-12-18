@@ -76,6 +76,15 @@ public:
         return value ? *value : json::Value();
     }
 
+    bool hostCheck(const std::string& name) override {
+        json::Value req = json::Value::object();
+        req.set("op", "check");
+        req.set("name", name);
+        const json::Value answer = ask(req); // find() points into it
+        const json::Value* r = answer.find("result");
+        return r && r->asBool();
+    }
+
     ActionResult execute(const ActionSpec& action) override {
         json::Value req = json::Value::object();
         req.set("op", "execute");

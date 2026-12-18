@@ -112,7 +112,8 @@ void Runtime::requiredCapabilities(const Condition& c, std::set<std::string>& ou
         case ConditionKind::PropertyChanged: out.insert("objects.inspect"); out.insert("events.subscribe"); break;
         case ConditionKind::EventReceived: out.insert("events.subscribe"); break;
         case ConditionKind::Manual:
-        case ConditionKind::ActionSucceeded: break;
+        case ConditionKind::ActionSucceeded:
+        case ConditionKind::Host: break;
         case ConditionKind::All:
         case ConditionKind::Any:
         case ConditionKind::Not: break;
@@ -201,6 +202,7 @@ bool Runtime::evaluate(const Condition& c) {
             for (const Event& e : history_.events) if (e.type == c.event) return true;
             return false;
         case ConditionKind::ActionSucceeded: return history_.actions.count(c.action) > 0;
+        case ConditionKind::Host: return adapter_.hostCheck(c.check);
         case ConditionKind::All:
             for (const auto& child : c.children) if (!evaluate(child)) return false;
             return true;

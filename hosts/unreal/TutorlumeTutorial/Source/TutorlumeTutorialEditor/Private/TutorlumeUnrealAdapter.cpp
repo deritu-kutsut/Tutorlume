@@ -1,4 +1,5 @@
 #include "TutorlumeUnrealAdapter.h"
+#include "TutorlumeExtensions.h"
 
 #include "Components/ActorComponent.h"
 #include "Components/SceneComponent.h"
@@ -194,6 +195,10 @@ TSharedRef<FJsonObject> FTutorlumeUnrealAdapter::Handle(const FJsonObject& Reque
 		AActor* Actor = ActorFromHandle(StringField(Request, TEXT("handle")));
 		Out->SetBoolField(TEXT("result"), Actor && FindComponent(Actor, StringField(Request, TEXT("component"))) != nullptr);
 	}
+	else if (Op == TEXT("check"))
+	{
+		Out->SetBoolField(TEXT("result"), FTutorlumeExtensions::Check(StringField(Request, TEXT("name"))));
+	}
 	else if (Op == TEXT("get_property"))
 	{
 		return GetProperty(Request);
@@ -358,6 +363,11 @@ bool FTutorlumeUnrealAdapter::ResolveSingle(const FJsonObject& Args, AActor*& Ou
 
 TSharedRef<FJsonObject> FTutorlumeUnrealAdapter::Execute(const FString& Action, const FJsonObject& Args)
 {
+	if (Action == TEXT("host.run"))
+	{
+		const FString Problem = FTutorlumeExtensions::Run(StringField(Args, TEXT("name")));
+		return Problem.IsEmpty() ? Ok() : Fail(*Problem);
+	}
 	UWorld* World = EditorWorld();
 	if (!World || !GEditor)
 	{
