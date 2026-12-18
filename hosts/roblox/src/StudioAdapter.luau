@@ -146,10 +146,16 @@ function Adapter:execute(action)
 	local id, args = action.id, action.args or {}
 	local env = self.env
 	local function waypoint(name) if env.history then pcall(function() env.history:SetWaypoint(name) end) end end
+	-- A registered tool shows its own elements.
+	local extensions = env.extensions
+	if id == "editor.focus_element" and extensions and extensions.handles and extensions.handles(args.element) then
+		local problem = extensions.run(args.element)
+		return if problem then fail(problem) else ok()
+	end
 	if id == "editor.open_panel" or id == "editor.focus_element" then
 		return ok() -- plugins cannot open Studio panels; the panel shows the highlight as text
 	end
-	if id == "host.run" then -- env.extensions = { check = fn(name) -> boolean, run = fn(name) -> error? }
+	if id == "host.run" then -- env.extensions = { check = fn(name) -> boolean, run = fn(name) -> error?, handles = fn(element) -> boolean }
 		if not (env.extensions and env.extensions.run) then return fail("unknown host action") end
 		local problem = env.extensions.run(args.name)
 		return if problem then fail(problem) else ok()
