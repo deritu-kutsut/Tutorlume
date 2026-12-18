@@ -368,6 +368,12 @@ TSharedRef<FJsonObject> FTutorlumeUnrealAdapter::Execute(const FString& Action, 
 		const FString Problem = FTutorlumeExtensions::Run(StringField(Args, TEXT("name")));
 		return Problem.IsEmpty() ? Ok() : Fail(*Problem);
 	}
+	// A registered tool shows its own elements.
+	if (Action == TEXT("editor.focus_element") && FTutorlumeExtensions::Handles(StringField(Args, TEXT("element"))))
+	{
+		const FString Problem = FTutorlumeExtensions::Run(StringField(Args, TEXT("element")));
+		return Problem.IsEmpty() ? Ok() : Fail(*Problem);
+	}
 	UWorld* World = EditorWorld();
 	if (!World || !GEditor)
 	{

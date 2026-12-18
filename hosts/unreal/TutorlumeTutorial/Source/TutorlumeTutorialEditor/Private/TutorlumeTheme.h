@@ -34,6 +34,13 @@ struct FStyle
 	FButtonStyle Secondary = Button(TEXT("0C2330"), TEXT("223946"), TEXT("234D65"));
 	FButtonStyle Field = Button(TEXT("223946"), TEXT("2C4A5A"), TEXT("234D65"));
 
+	// The engine's bar image is blue and striped; a plain white one takes the accent colour.
+	FProgressBarStyle Bar = FProgressBarStyle()
+		.SetBackgroundImage(FSlateRoundedBoxBrush(Hex(TEXT("223946")), 3.f))
+		.SetFillImage(FSlateRoundedBoxBrush(FLinearColor::White, 3.f))
+		.SetMarqueeImage(FSlateRoundedBoxBrush(FLinearColor::White, 3.f))
+		.SetEnableFillAnimation(false);
+
 	static FButtonStyle Button(const TCHAR* Fill, const TCHAR* Hover, const TCHAR* Outline)
 	{
 		FButtonStyle Style = FCoreStyle::Get().GetWidgetStyle<FButtonStyle>(TEXT("Button"));

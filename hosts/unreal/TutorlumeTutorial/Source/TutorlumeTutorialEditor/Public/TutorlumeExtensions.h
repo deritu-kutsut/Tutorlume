@@ -12,6 +12,8 @@ struct TUTORLUMETUTORIALEDITOR_API FTutorlumeExtensions
 
 	static void Register(const FString& Prefix, FCheck Check, FRun Run);
 	static void Unregister(const FString& Prefix);
+	/** True when a registered tool owns this name. */
+	static bool Handles(const FString& Name);
 	static bool Check(const FString& Name);
 	static FString Run(const FString& Name);
 };

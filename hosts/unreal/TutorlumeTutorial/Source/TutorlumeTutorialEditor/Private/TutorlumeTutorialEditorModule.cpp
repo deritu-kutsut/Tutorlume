@@ -14,6 +14,8 @@
 #include "TutorlumeNative.h"
 #include "TutorlumeSession.h"
 #include "TutorlumeTheme.h"
+#include "ITutorlumeHost.h"
+#include "Features/IModularFeatures.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "ToolMenus.h"
@@ -186,7 +188,7 @@ public:
 				bRunning = false;
 				Title = T(TEXT("completedTitle"));
 				Body = Hint = Progress = FText::GetEmpty();
-				Fraction = 0.f;
+				Fraction = 1.f;
 			}
 		}
 		else
@@ -386,6 +388,10 @@ private:
 			Roots.Add(FPaths::Combine(Plugin->GetBaseDir(), TEXT("Content/Tutorials")));
 		}
 		Roots.Add(FPaths::Combine(FPaths::ProjectContentDir(), TEXT("Tutorlume/Tutorials")));
+		for (ITutorlumeHost* Host : IModularFeatures::Get().GetModularFeatureImplementations<ITutorlumeHost>(ITutorlumeHost::FeatureName()))
+		{
+			Roots.Add(Host->TutorialDirectory());
+		}
 		return Roots;
 	}
 
@@ -541,6 +547,7 @@ private:
 				bCompleted = true;
 				bRunning = false;
 				Title = T(TEXT("completedTitle"));
+				Fraction = 1.f;
 				Body = FText::GetEmpty();
 				Hint = FText::GetEmpty();
 			}
@@ -685,6 +692,8 @@ public:
 				SNew(SBox).HeightOverride(7.f)
 				[
 					SNew(SProgressBar)
+					.Style(&Theme.Bar)
+					.BorderPadding(FVector2D::ZeroVector)
 					.Percent_Lambda([]() { return TOptional<float>(FTutorlumeController::Get().Fraction); })
 					.FillColorAndOpacity(Theme.Accent)
 				]
