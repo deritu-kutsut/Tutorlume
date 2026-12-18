@@ -1,7 +1,7 @@
 # Roblox Studio host
 
 A Studio plugin that runs Ruvyxo tutorials in a dock widget. The core is the Luau port in `ports/luau` (it passes the
-same 14 conformance vectors as the C++ core).
+same 20 conformance vectors as the C++ core).
 
 Build and install:
 ```
