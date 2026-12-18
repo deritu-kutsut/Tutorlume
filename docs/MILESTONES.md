@@ -5,7 +5,7 @@
 | M0 | Specification and contracts (these docs) | done |
 | M1 | Core: loader, state machine, events, conditions, actions, persistence, C ABI | done, 3 test suites green |
 | M2 | Conformance vectors + simulated editor | done (20 vectors) |
-| M3 | Unity host: EditorWindow, adapter (C# over the C ABI), Windows x64 native plugin | done (9 EditMode tests green on 2021.3, 6000.0, 6000.5); macOS/Linux plugins and the window UI not yet checked by eye |
+| M3 | Unity host: EditorWindow, adapter (C# over the C ABI), native plugins for Windows x64, Linux x64 and universal macOS | done (EditMode tests green on 2021.3, 6000.0, 6000.5 on Windows); Linux/macOS libraries come from the CI job `unity-natives` and have not been loaded inside Unity on those systems |
 | M4 | JasperEngine host: MCP-client adapter first (see PLATFORM_CAPABILITIES.md), in-editor panel later | MCP-client adapter written (`hosts/jasper`), passes with a fake editor; untested on a real editor |
 | M5 | Roblox Studio: Luau port (`ports/luau`, 20 vectors) + plugin host (`hosts/roblox`) | plugin builds and its adapter passes under Lune; never run inside Studio |
 | M6 | Authoring tool: node editor + step editor (`authoring/`) | built, validator matches the core on 33 cases; live test against the simulator not done |
