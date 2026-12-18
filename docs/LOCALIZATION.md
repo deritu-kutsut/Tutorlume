@@ -56,4 +56,4 @@ Roblox reads the tables straight from `examples/ui` when building; Unity and Unr
 - The "tutorial file could not be read" message of the Unreal panel is still English; the Unity, Unreal and Roblox panels show the new labels only as far as the controllers and builds were tested.
 - Panel labels are edited in the authoring tool ("Panel labels"); copy the saved table next to the host's tutorials.
 - The panels have been compiled and exercised through their controllers/tests, but nobody has looked at the new selectors on screen (Unity window, Slate panel, Roblox dock widget).
-- Conformance vectors do not cover levels/strings (the C++ and Luau ports are tested separately); other ports must be checked by hand.
+- Conformance vectors cover levels and string tables (C++ and Luau run them); locale negotiation is tested by unit tests only.

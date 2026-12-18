@@ -4,10 +4,10 @@
 |---|---|---|
 | M0 | Specification and contracts (these docs) | done |
 | M1 | Core: loader, state machine, events, conditions, actions, persistence, C ABI | done, 3 test suites green |
-| M2 | Conformance vectors + simulated editor | done (14 vectors) |
+| M2 | Conformance vectors + simulated editor | done (20 vectors) |
 | M3 | Unity host: EditorWindow, adapter (C# over the C ABI), Windows x64 native plugin | done (9 EditMode tests green on 2021.3, 6000.0, 6000.5); macOS/Linux plugins and the window UI not yet checked by eye |
 | M4 | JasperEngine host: MCP-client adapter first (see PLATFORM_CAPABILITIES.md), in-editor panel later | MCP-client adapter written (`hosts/jasper`), passes with a fake editor; untested on a real editor |
-| M5 | Roblox Studio: Luau port (`ports/luau`, 14 vectors) + plugin host (`hosts/roblox`) | plugin builds and its adapter passes under Lune; never run inside Studio |
+| M5 | Roblox Studio: Luau port (`ports/luau`, 20 vectors) + plugin host (`hosts/roblox`) | plugin builds and its adapter passes under Lune; never run inside Studio |
 | M6 | Authoring tool: node editor + step editor (`authoring/`) | built, validator matches the core on 33 cases; live test against the simulator not done |
 | M7 | Unreal Engine host (Slate) | plugin built and tested on UE 5.8 (automation test); panel not viewed on screen |
 | M8 | Mine-imator bridge (experimental, no official plugin API) | client + TCP/file transports; GML bridge patch built into a real Mine-imator and answers the read path; full tutorial run completed against the real app (Release and AddressSanitizer builds); see bridge/README.md |

@@ -24,7 +24,7 @@ ctest --test-dir build --output-on-failure
 ```
 On Windows with Visual Studio Build Tools, `powershell -NoProfile -File build.ps1` sets up the environment and does all three.
 
-Three suites run: unit tests (JSON, loader, runtime, schema consistency), 14 conformance vectors, and a C ABI test with a host written in plain C.
+Three suites run: unit tests (JSON, loader, runtime, schema consistency), 20 conformance vectors, and a C ABI test with a host written in plain C.
 
 ## Using the core from C++
 ```cpp
