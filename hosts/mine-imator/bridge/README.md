@@ -15,13 +15,30 @@ The bridge is inactive unless `<app folder>/ruvyxo_bridge/enabled` exists. Then 
 `python mine_imator_host.py --tutorial first-timeline.tutorial.json --dir <app folder>/ruvyxo_bridge`.
 
 ## What works (checked against a real build on Windows x64)
-`hello`, `capabilities`, `selection`, `resolve` (by timeline name; not_found verified), `execute editor.select_object`
-(refusal path verified), `execute editor.open_panel` (no-op ok).
+`hello`, `capabilities`, `selection`, `resolve` (by timeline name), `has_component` (always false),
+`get_property` (`position|rotation|scale` `.x|.y|.z`), `execute`:
+- `editor.create_object` (`character`, `cube`, `sphere`, `cone`, `cylinder`, `camera`, `point_light`, `spot_light`, `folder`, `text`):
+  creates through the Workbench action (undoable), selects the new root timeline and names it.
+- `editor.select_object`, `editor.set_property` (one keyframe at the current marker, undoable), `editor.open_panel` (no-op).
 
-## Not implemented / not verified
-- `create_object`, `set_property`, `has_component`, `get_property` answer "not implemented" / not found.
-- Selecting an *existing* timeline was not exercised: no project with timelines was opened during the probe.
-- macOS and Linux builds were not tried.
+One session against the real app ran: create "Hero" -> resolve found -> selection equals the handle -> select ->
+set `position.x`=5 -> `get_property` returns 5. A second run replayed the first-timeline tutorial's requests
+(create Steve -> resolve found -> selection -> get_property) with the core evaluating the goals.
+
+## Not verified
+- The complete terminal run of `first-timeline.tutorial.json` against the real app was NOT completed: in the last
+  session the built app crashed by itself 15-25 s after launch (access violation) **even with the bridge disabled
+  and no request sent**, so the final runs could not finish. Cause not determined (the machine's display may have been
+  off); earlier runs of the same build survived minutes.
+- `setting_place_new` is switched off during create (interactive placing depends on the mouse); that last change
+  compiled but was not exercised before the crashes above.
+- Creating a second object in the same session crashed the app once (before the placing fix); not re-tested.
+- Only `position|rotation|scale` properties; macOS/Linux builds not tried.
+
+## Notes for the implementation
+- A character spawns body part children with higher instance ids: the root is the **lowest** id above the previous maximum.
+- A new character is displayed as "Steve" until renamed, so a tutorial that names it "Steve" matches by default.
+- Never use `ds_map_exists(...) ? real(args[?"x"]) : d`: the runtime evaluates the missing-key branch and crashed.
 
 ## Runtime gotchas found (Mine-imator's C++ runtime differs from GameMaker)
 - `file_find_first` ignores wildcards: list the directory and filter names yourself.

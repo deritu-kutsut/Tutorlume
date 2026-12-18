@@ -18,8 +18,8 @@ Source studied: `stuffbydavid/Mine-imator` (official repository, master `eda12dd
 ## Probe result (built and run)
 Mine-imator was built from source on Windows x64 (VS 2026, Strawberry Perl portable, MSYS2 base, Qt 5.15.19) and a ~100-line
 GML bridge was added (`bridge/`). **The running app answered `hello`, `capabilities`, `selection`, `resolve` and
-`execute` through the file transport** from the Ruvyxo client. Creating timelines and setting properties are not
-implemented, and selecting an existing timeline was not exercised (no project with timelines was opened).
+`execute` through the file transport** from the Ruvyxo client. Creating a character, selecting it and setting/reading `position.x` also worked in a later run (see `bridge/README.md`).
+A full unattended tutorial run is still unproven: the app later crashed on its own, idle, with the bridge disabled.
 
 ## Verdict
 Feasible, proven for the read path: it needs a patch of Mine-imator carrying a small bridge (poll a directory, dispatch the
@@ -28,5 +28,5 @@ simulated bridge. The Mine-imator side covers the read path only.
 
 ## Next steps (not done)
 1. Open a project with timelines and verify `resolve` / `select_object` on real items.
-2. Implement `create_object` and `set_property` on top of the timeline actions (one undo step each).
+2. Diagnose the idle crash 15-25 s after launch, then finish a full terminal run of the tutorial.
 3. Try macOS/Linux builds; track upstream changes (2.1 is pre-release).

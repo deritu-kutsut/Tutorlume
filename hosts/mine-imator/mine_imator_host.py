@@ -56,7 +56,7 @@ class TcpTransport:
 class FileTransport:
     """Request/response files in one directory (PROTOCOL.md, "File transport"): for apps without sockets."""
 
-    def __init__(self, directory: str, timeout: float = 5.0, poll: float = 0.02):
+    def __init__(self, directory: str, timeout: float = 30.0, poll: float = 0.02):
         self.dir, self.timeout, self.poll = Path(directory), timeout, poll
         self._open = False
 
