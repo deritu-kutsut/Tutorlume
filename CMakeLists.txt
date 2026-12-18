@@ -7,7 +7,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(RTE_BUILD_TESTS "Build the unit tests and the conformance runner" ON)
 
-set(RTE_SOURCES core/src/model.cpp core/src/runtime.cpp core/src/sim_editor.cpp core/src/c_api.cpp)
+set(RTE_SOURCES core/src/model.cpp core/src/runtime.cpp core/src/localization.cpp core/src/sim_editor.cpp core/src/c_api.cpp)
 
 add_library(rte_core STATIC ${RTE_SOURCES})
 target_include_directories(rte_core PUBLIC core/include)

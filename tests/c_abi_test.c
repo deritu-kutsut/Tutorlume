@@ -54,8 +54,15 @@ int main(int argc, char** argv) {
     CHECK(rt != NULL, "the example tutorial loads");
     if (!rt) return 1;
     CHECK(strcmp(rte_version(), "0.1.0") == 0, "version");
+    CHECK(rte_set_profile(rt, "{\"level\":\"advanced\",\"showHints\":false}") == 1, "profile accepted");
+    CHECK(rte_set_profile(rt, "{\"level\":\"expert\"}") == 0, "unknown level refused");
+    CHECK(rte_localize(rt, "{\"schemaVersion\":\"1.0\",\"kind\":\"strings\",\"tutorialId\":\"first-object\",\"locale\":\"es\",\"steps\":{\"create-object\":{\"title\":\"Crea Player\"}}}") == 1, "strings applied");
+    CHECK(rte_localize(rt, "{\"schemaVersion\":\"1.0\",\"kind\":\"strings\",\"tutorialId\":\"nope\",\"locale\":\"es\"}") == 0, "strings of another tutorial refused");
+    CHECK(strcmp(rte_choose_locale(rt, "es-MX", "[\"en\",\"es\"]", "en"), "es") == 0, "locale negotiation");
     CHECK(rte_start(rt) == 1, "start");
-    CHECK(strstr(rte_tick(rt), "step_shown") != NULL, "tick returns the first step");
+    CHECK(strstr(rte_tick(rt), "Crea Player") != NULL, "tick returns the first step, localized");
+    rte_restart(rt);
+    rte_tick(rt);
     CHECK(rte_show_me(rt) == RTE_EXECUTED, "show me");
     for (int i = 0; i < 3; ++i) { CHECK(rte_do_it(rt) == RTE_EXECUTED, "do it for me"); rte_tick(rt); }
     CHECK(rte_do_it(rt) == RTE_NEEDS_CONFIRMATION, "modifying a property needs confirmation");

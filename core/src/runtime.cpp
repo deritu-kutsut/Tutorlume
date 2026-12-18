@@ -1,4 +1,5 @@
 #include "ruvyxo/tutorial/runtime.hpp"
+#include "ruvyxo/tutorial/localization.hpp"
 
 namespace ruvyxo::tutorial {
 
@@ -126,7 +127,12 @@ void Runtime::enter(int index) {
     }
     if (++transitions_ > policy_.maxTransitions) {
         diagnostics_.error("runtime.transition_limit", tutorial_.steps[static_cast<size_t>(index)].id, "too many step transitions, the tutorial looks like an endless loop");
-        finish(SessionState::Failed, "The tutorial was stopped because it never ends.");
+        finish(SessionState::Failed, tutorial_.messages.endlessLoop);
+        return;
+    }
+    if (!tutorial_.steps[static_cast<size_t>(index)].isFor(profile_.level)) {
+        states_[static_cast<size_t>(index)] = StepState::Skipped; // not meant for this learner level
+        enter(index + 1);
         return;
     }
     current_ = index;
@@ -150,8 +156,8 @@ void Runtime::enter(int index) {
     if (!step.highlight.empty() && support("ui.highlight") != Support::Unsupported) {
         emit({UiCommand::Kind::Highlight, step.id, "", step.highlight, 0, 0});
     }
-    if (!step.hint.empty()) emit({UiCommand::Kind::Hint, step.id, step.hint, "", 0, 0});
-    if (manualFallback_) emit({UiCommand::Kind::Notice, step.id, "This editor cannot verify this step automatically. Confirm it when you are done.", "", 0, 0});
+    if (!step.hint.empty() && profile_.showHints) emit({UiCommand::Kind::Hint, step.id, step.hint, "", 0, 0});
+    if (manualFallback_) emit({UiCommand::Kind::Notice, step.id, tutorial_.messages.manualFallback, "", 0, 0});
 }
 
 // ---- Detection -----------------------------------------------------------------------------------
@@ -267,7 +273,7 @@ ActionOutcome Runtime::runActions(const std::vector<ActionSpec>& actions, size_t
         const ActionResult result = adapter_.execute(actions[i]);
         if (!result.ok) {
             diagnostics_.error("runtime.action_failed", actions[i].id, result.error.empty() ? "the action failed" : result.error);
-            emit({UiCommand::Kind::Notice, currentStepId(), "The automatic action failed: " + result.error, "", 0, 0});
+            emit({UiCommand::Kind::Notice, currentStepId(), tutorial_.messages.actionFailed + " " + result.error, "", 0, 0});
             return ActionOutcome::Failed;
         }
         history_.actions.insert(actions[i].id);
@@ -293,7 +299,7 @@ ActionOutcome Runtime::doItForMe() {
     if (session_ != SessionState::Running || current_ < 0) return ActionOutcome::Denied;
     const Step& step = tutorial_.steps[static_cast<size_t>(current_)];
     if (step.doIt.empty() || support("actions.execute") == Support::Unsupported) {
-        emit({UiCommand::Kind::Notice, step.id, "This step has to be done by hand.", "", 0, 0});
+        emit({UiCommand::Kind::Notice, step.id, tutorial_.messages.manualOnly, "", 0, 0});
         return ActionOutcome::Unsupported;
     }
     return runActions(step.doIt, 0, false);
@@ -304,7 +310,7 @@ ActionOutcome Runtime::confirmAction(bool accept) {
     const size_t from = static_cast<size_t>(pending_);
     pending_ = -1;
     if (!accept) {
-        emit({UiCommand::Kind::Notice, currentStepId(), "Automatic action cancelled.", "", 0, 0});
+        emit({UiCommand::Kind::Notice, currentStepId(), tutorial_.messages.actionCancelled, "", 0, 0});
         return ActionOutcome::Denied;
     }
     const Step& step = tutorial_.steps[static_cast<size_t>(current_)];
@@ -328,6 +334,10 @@ json::Value Runtime::save() const {
     v.set("tutorialId", tutorial_.id);
     v.set("tutorialVersion", tutorial_.version);
     v.set("session", toString(session_));
+    json::Value profile = json::Value::object();
+    profile.set("level", toString(profile_.level));
+    profile.set("showHints", profile_.showHints);
+    v.set("profile", profile);
     v.set("currentStep", currentStepId());
     json::Value steps = json::Value::object();
     for (size_t i = 0; i < tutorial_.steps.size(); ++i) steps.set(tutorial_.steps[i].id, toString(states_[i]));
@@ -351,6 +361,12 @@ bool Runtime::restore(const json::Value& state) {
         if (value == "completed") loaded[i] = StepState::Completed;
         else if (value == "skipped") loaded[i] = StepState::Skipped;
         else if (value == "waiting_for_detection") loaded[i] = StepState::WaitingForDetection;
+    }
+    if (const json::Value* profile = state.find("profile")) {
+        if (profile->isObject()) {
+            if (auto level = parseLevel(profile->getString("level"))) profile_.level = *level;
+            if (const json::Value* h = profile->find("showHints")) profile_.showHints = h->asBool(true);
+        }
     }
     const std::string session = state.getString("session");
     const int current = tutorial_.indexOf(state.getString("currentStep"));
@@ -388,6 +404,10 @@ json::Value Runtime::snapshot() const {
     for (size_t i = 0; i < tutorial_.steps.size(); ++i) steps.set(tutorial_.steps[i].id, toString(states_[i]));
     v.set("steps", steps);
     return v;
+}
+
+bool Runtime::localize(const json::Value& strings) {
+    return applyStrings(tutorial_, strings, diagnostics_);
 }
 
 } // namespace ruvyxo::tutorial

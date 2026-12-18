@@ -793,6 +793,18 @@
               }
             }
           ]
+        },
+        "levels": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "beginner",
+              "intermediate",
+              "advanced"
+            ]
+          },
+          "uniqueItems": true,
+          "description": "Learner levels this step is shown to; omitted means every level."
         }
       },
       "additionalProperties": false

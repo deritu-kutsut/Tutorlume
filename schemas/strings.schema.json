@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ruvyxo.dev/schemas/strings.schema.json",
+  "title": "Ruvyxo tutorial string table",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "kind",
+    "tutorialId",
+    "locale"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": "1.0"
+    },
+    "kind": {
+      "const": "strings"
+    },
+    "tutorialId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "locale": {
+      "type": "string",
+      "pattern": "^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})*$"
+    },
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "messages": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "manualFallback": {
+          "type": "string"
+        },
+        "manualOnly": {
+          "type": "string"
+        },
+        "actionCancelled": {
+          "type": "string"
+        },
+        "actionFailed": {
+          "type": "string"
+        },
+        "endlessLoop": {
+          "type": "string"
+        }
+      }
+    },
+    "steps": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "hint": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

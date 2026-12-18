@@ -27,7 +27,7 @@
     "any": ["conditions"],
     "not": ["condition"],
   };
-  const STEP_KEYS = ["id", "title", "description", "hint", "highlight", "requires", "goal", "show", "doIt", "next"];
+  const STEP_KEYS = ["id", "title", "description", "hint", "highlight", "requires", "goal", "show", "doIt", "next", "levels"];
   const ID_RE = /^[a-z0-9][a-z0-9._-]*$/;
   const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 
@@ -152,6 +152,10 @@
         if (!ID_RE.test(sid)) err("definition.invalid_id", p + "/id", `step id '${sid}' must match ^[a-z0-9][a-z0-9._-]*$`);
         if (seen.has(sid)) err("definition.duplicate_step", p + "/id", `duplicate step id '${sid}'`);
         seen.add(sid);
+      }
+      if (s.levels !== undefined) {
+        if (!Array.isArray(s.levels)) err("definition.wrong_type", p + "/levels", "'levels' must be an array of learner levels");
+        else s.levels.forEach((l, li) => { if (!["beginner", "intermediate", "advanced"].includes(l)) err("definition.unknown_level", p + "/levels/" + li, "level must be beginner, intermediate or advanced"); });
       }
       str(s, "title", p, true); str(s, "description", p, false); str(s, "hint", p, false); str(s, "highlight", p, false);
       if (s.requires !== undefined) {

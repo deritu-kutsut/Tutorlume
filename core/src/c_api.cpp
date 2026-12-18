@@ -1,5 +1,6 @@
 #include "ruvyxo/tutorial/ruvyxo_tutorial.h"
 #include "ruvyxo/tutorial/runtime.hpp"
+#include "ruvyxo/tutorial/localization.hpp"
 
 #include <memory>
 
@@ -201,5 +202,49 @@ const char* rte_snapshot(rte_runtime* r) {
 }
 
 const char* rte_diagnostics(rte_runtime* r) { return rte_last_error(r); }
+
+int rte_localize(rte_runtime* r, const char* strings_json) {
+    if (!r || !strings_json) return 0;
+    json::ParseError error;
+    auto doc = json::parse(strings_json, error);
+    if (!doc) {
+        r->runtime->diagnostics().error("l10n.parse", "", "JSON error at line " + std::to_string(error.line) + ": " + error.message);
+        return 0;
+    }
+    return r->runtime->localize(*doc) ? 1 : 0;
+}
+
+int rte_set_profile(rte_runtime* r, const char* profile_json) {
+    if (!r || !profile_json) return 0;
+    json::ParseError error;
+    auto doc = json::parse(profile_json, error);
+    if (!doc || !doc->isObject()) return 0;
+    LearnerProfile profile = r->runtime->profile();
+    if (doc->find("level")) {
+        auto level = parseLevel(doc->getString("level"));
+        if (!level) return 0;
+        profile.level = *level;
+    }
+    if (const json::Value* h = doc->find("showHints")) {
+        if (!h->isBool()) return 0;
+        profile.showHints = h->asBool();
+    }
+    r->runtime->setProfile(profile);
+    return 1;
+}
+
+const char* rte_choose_locale(rte_runtime* r, const char* requested, const char* available_json, const char* fallback) {
+    static std::string none;
+    std::string& out = r ? r->out : none;
+    out = fallback ? fallback : "";
+    if (!requested || !available_json) return out.c_str();
+    json::ParseError error;
+    auto doc = json::parse(available_json, error);
+    if (!doc || !doc->isArray()) return out.c_str();
+    std::vector<std::string> available;
+    for (const auto& item : doc->items()) if (item.isString()) available.push_back(item.asString());
+    out = chooseLocale(requested, available, out);
+    return out.c_str();
+}
 
 } // extern "C"

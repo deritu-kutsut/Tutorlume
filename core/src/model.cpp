@@ -212,7 +212,7 @@ struct Loader {
 
     void step(const Value& v, const std::string& path, Step& s) {
         if (!v.isObject()) { diag.error("definition.wrong_type", path, "a step must be an object"); return; }
-        checkKeys(v, path, {"id", "title", "description", "hint", "highlight", "requires", "goal", "show", "doIt", "next"});
+        checkKeys(v, path, {"id", "title", "description", "hint", "highlight", "requires", "goal", "show", "doIt", "next", "levels"});
         if (requireString(v, "id", path, s.id) && !validId(s.id)) {
             diag.error("definition.invalid_id", path + "/id", "step id '" + s.id + "' must match ^[a-z0-9][a-z0-9._-]*$");
         }
@@ -227,6 +227,14 @@ struct Loader {
                 if (!c.isString() || !isKnownCapability(c.asString())) {
                     diag.error("definition.unknown_capability", path + "/requires/" + std::to_string(i), "unknown capability");
                 } else s.requires_.push_back(c.asString());
+            }
+        }
+        if (const Value* lv = v.find("levels")) {
+            if (!lv->isArray()) diag.error("definition.wrong_type", path + "/levels", "'levels' must be an array of learner levels");
+            else for (size_t i = 0; i < lv->items().size(); ++i) {
+                const auto parsed = lv->items()[i].isString() ? parseLevel(lv->items()[i].asString()) : std::nullopt;
+                if (!parsed) diag.error("definition.unknown_level", path + "/levels/" + std::to_string(i), "level must be beginner, intermediate or advanced");
+                else s.levels.push_back(*parsed);
             }
         }
         if (const Value* goal = v.find("goal")) s.goal = condition(*goal, path + "/goal", 0);
@@ -292,6 +300,22 @@ struct Loader {
 };
 
 } // namespace
+
+const char* toString(Level l) {
+    switch (l) {
+        case Level::Beginner: return "beginner";
+        case Level::Intermediate: return "intermediate";
+        case Level::Advanced: return "advanced";
+    }
+    return "beginner";
+}
+
+std::optional<Level> parseLevel(std::string_view s) {
+    if (s == "beginner") return Level::Beginner;
+    if (s == "intermediate") return Level::Intermediate;
+    if (s == "advanced") return Level::Advanced;
+    return std::nullopt;
+}
 
 std::optional<Tutorial> loadTutorialDocument(const json::Value& document, Diagnostics& diagnostics) {
     return Loader{diagnostics}.tutorial(document);

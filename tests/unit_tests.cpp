@@ -1,3 +1,4 @@
+#include "ruvyxo/tutorial/localization.hpp"
 #include "ruvyxo/tutorial/sim_editor.hpp"
 
 #include <fstream>
@@ -96,6 +97,109 @@ static void schemaConsistency() {
     CHECK(condition && condition->find("oneOf") && condition->find("oneOf")->items().size() == 11);
 }
 
+static json::Value parseOrFail(const std::string& text) {
+    json::ParseError e;
+    auto v = json::parse(text, e);
+    CHECK(v.has_value());
+    return v ? *v : json::Value::object();
+}
+
+static void localizationTests() {
+    std::optional<Tutorial> t;
+    load(read("examples/first-object.tutorial.json"), &t);
+    Diagnostics d;
+    const json::Value es = parseOrFail(read("examples/strings/first-object.es.strings.json"));
+    CHECK(applyStrings(*t, es, d) && !d.hasErrors() && !d.contains("l10n.untranslated_step"));
+    CHECK(t->title == "Crea tu primer objeto y añade un componente");
+    CHECK(t->steps[0].title == "Crea un objeto llamado Player");
+    CHECK(t->steps[0].id == "create-object"); // ids never change
+
+    // The localized text reaches the host through the runtime, including the runtime's own messages.
+    SimEditor sim;
+    Runtime rt(*t, sim);
+    rt.start();
+    bool shown = false;
+    for (const auto& c : rt.tick()) shown = shown || (c.kind == UiCommand::Kind::StepShown && c.text == "Crea un objeto llamado Player");
+    CHECK(shown);
+    CHECK(t->messages.manualOnly == "Este paso hay que hacerlo a mano.");
+
+    // A partial table only replaces what it holds and reports the rest.
+    std::optional<Tutorial> t2;
+    load(read("examples/first-object.tutorial.json"), &t2);
+    Diagnostics d2;
+    const json::Value partial = parseOrFail(R"({"schemaVersion":"1.0","kind":"strings","tutorialId":"first-object","locale":"fr","steps":{"select-object":{"title":"Sélectionnez Player"},"ghost":{"title":"x"}}})");
+    CHECK(applyStrings(*t2, partial, d2));
+    CHECK(t2->steps[1].title == "Sélectionnez Player" && t2->steps[1].description == "Click Player in the hierarchy so the inspector shows it.");
+    CHECK(d2.contains("l10n.unknown_step") && d2.contains("l10n.untranslated_step"));
+
+    // Tables for another tutorial or of the wrong kind are refused and change nothing.
+    Diagnostics d3;
+    CHECK(!applyStrings(*t2, parseOrFail(R"({"schemaVersion":"1.0","kind":"strings","tutorialId":"other","locale":"es"})"), d3) && d3.contains("l10n.wrong_tutorial"));
+    CHECK(!applyStrings(*t2, parseOrFail(R"({"schemaVersion":"1.0","kind":"tutorial"})"), d3) && d3.contains("l10n.wrong_document"));
+    Diagnostics d4;
+    CHECK(applyStrings(*t2, parseOrFail(R"({"schemaVersion":"1.0","kind":"strings","tutorialId":"first-object","locale":"es","title":5})"), d4) && d4.contains("l10n.wrong_type"));
+
+    // Locale negotiation.
+    const std::vector<std::string> have = {"en", "es", "pt-BR", "fr-CA"};
+    CHECK(chooseLocale("es-MX", have, "en") == "es");
+    CHECK(chooseLocale("pt_br", have, "en") == "pt-BR");
+    CHECK(chooseLocale("pt-PT", have, "en") == "pt-BR");
+    CHECK(chooseLocale("fr", have, "en") == "fr-CA");
+    CHECK(chooseLocale("de", have, "en") == "en");
+    CHECK(chooseLocale("", have, "en") == "en");
+}
+
+static void profileTests() {
+    std::optional<Tutorial> t;
+    load(read("examples/levels.tutorial.json"), &t);
+    auto run = [&](Level level, bool hints) {
+        SimEditor sim;
+        Runtime rt(*t, sim);
+        rt.setProfile({level, hints});
+        rt.start();
+        std::vector<UiCommand> commands = rt.tick();
+        rt.post({"step.confirm", json::Value::object()});
+        for (auto& c : rt.tick()) commands.push_back(c);
+        std::string shown;
+        bool hint = false;
+        for (const auto& c : commands) {
+            if (c.kind == UiCommand::Kind::StepShown) shown += c.stepId + ",";
+            if (c.kind == UiCommand::Kind::Hint) hint = true;
+        }
+        return std::make_pair(shown, hint);
+    };
+    CHECK(run(Level::Beginner, true).first == "welcome,tour-hierarchy,");
+    CHECK(run(Level::Advanced, true).first == "welcome,shortcut,");
+    CHECK(run(Level::Intermediate, true).first == "welcome,shortcut,");
+    CHECK(run(Level::Beginner, true).second && !run(Level::Beginner, false).second);
+
+    // Skipped steps are recorded, and the profile survives save and restore.
+    SimEditor sim;
+    Runtime rt(*t, sim);
+    rt.setProfile({Level::Advanced, false});
+    rt.start();
+    rt.post({"step.confirm", json::Value::object()});
+    rt.tick();
+    CHECK(rt.stepState("tour-hierarchy") == StepState::Skipped && rt.currentStepId() == "shortcut");
+    const json::Value saved = rt.save();
+    Runtime again(*t, sim);
+    CHECK(again.restore(saved) && again.profile().level == Level::Advanced && !again.profile().showHints);
+    CHECK(again.currentStepId() == "shortcut");
+
+    // A tutorial where every remaining step is for another level simply completes.
+    Diagnostics d;
+    auto only = loadTutorial(R"({"schemaVersion":"1.0","id":"x","title":"X","steps":[{"id":"a","title":"A","levels":["advanced"]}]})", d);
+    CHECK(only.has_value());
+    SimEditor sim2;
+    Runtime r2(*only, sim2);
+    r2.start();
+    CHECK(r2.session() == SessionState::Completed);
+
+    // Unknown levels are rejected by the loader.
+    Diagnostics d2;
+    CHECK(!loadTutorial(R"({"schemaVersion":"1.0","id":"x","title":"X","steps":[{"id":"a","title":"A","levels":["expert"]}]})", d2) && d2.contains("definition.unknown_level"));
+}
+
 static void runtimeTests() {
     std::optional<Tutorial> t;
     load(read("examples/first-object.tutorial.json"), &t);
@@ -155,6 +259,8 @@ int main() {
     loaderTests();
     schemaConsistency();
     runtimeTests();
+    localizationTests();
+    profileTests();
     simTests();
     std::cout << g_passed << " checks passed, " << g_failed << " failed\n";
     return g_failed == 0 ? 0 : 1;

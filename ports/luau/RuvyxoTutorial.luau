@@ -170,10 +170,10 @@ local function actions(diag, list, path, out, maxRisk)
 	end
 end
 
-local STEP_KEYS = set({ "id", "title", "description", "hint", "highlight", "requires", "goal", "show", "doIt", "next" })
+local STEP_KEYS = set({ "id", "title", "description", "hint", "highlight", "requires", "goal", "show", "doIt", "next", "levels" })
 
 local function step(diag, v, path)
-	local s = { id = "", title = "", description = "", hint = "", highlight = "", requires = {}, show = {}, doIt = {}, next = {} }
+	local s = { id = "", title = "", description = "", hint = "", highlight = "", requires = {}, show = {}, doIt = {}, next = {}, levels = {} }
 	if type(v) ~= "table" then diag.error("definition.wrong_type", path, "a step must be an object") return s end
 	checkKeys(diag, v, path, STEP_KEYS)
 	s.id = reqString(diag, v, "id", path, true) or ""
@@ -189,6 +189,16 @@ local function step(diag, v, path)
 			for i, c in v.requires do
 				if type(c) ~= "string" or not CAPABILITIES[c] then diag.error("definition.unknown_capability", path .. "/requires/" .. (i - 1), "unknown capability")
 				else table.insert(s.requires, c) end
+			end
+		end
+	end
+	if v.levels ~= nil then
+		if type(v.levels) ~= "table" then
+			diag.error("definition.wrong_type", path .. "/levels", "'levels' must be an array of learner levels")
+		else
+			for i, l in v.levels do
+				if l ~= "beginner" and l ~= "intermediate" and l ~= "advanced" then diag.error("definition.unknown_level", path .. "/levels/" .. (i - 1), "level must be beginner, intermediate or advanced")
+				else table.insert(s.levels, l) end
 			end
 		end
 	end
@@ -224,7 +234,13 @@ function M.load(doc)
 	local diag = newDiagnostics()
 	if type(doc) ~= "table" then diag.error("definition.wrong_type", "", "the tutorial document must be an object") return nil, diag end
 	checkKeys(diag, doc, "", set({ "$schema", "schemaVersion", "id", "title", "description", "version", "steps" }))
-	local t = { steps = {} }
+	local t = { steps = {}, messages = {
+		manualFallback = "This editor cannot verify this step automatically. Confirm it when you are done.",
+		manualOnly = "This step has to be done by hand.",
+		actionCancelled = "Automatic action cancelled.",
+		actionFailed = "The automatic action failed:",
+		endlessLoop = "The tutorial was stopped because it never ends.",
+	} }
 	t.schemaVersion = reqString(diag, doc, "schemaVersion", "", true)
 	if t.schemaVersion and t.schemaVersion ~= M.SCHEMA_VERSION then diag.error("definition.schema_version", "/schemaVersion", "unsupported schemaVersion '" .. t.schemaVersion .. "'") end
 	t.id = reqString(diag, doc, "id", "", true) or ""
@@ -276,6 +292,7 @@ function M.newRuntime(tutorial, adapter, policy)
 	self.diag = newDiagnostics()
 	self.capabilities = adapter.capabilities()
 	self.session = "idle"
+	self.profile = { level = "beginner", showHints = true }
 	self.states = {}
 	for i = 1, #tutorial.steps do self.states[i] = "pending" end
 	self.current = 0
@@ -287,6 +304,55 @@ function M.newRuntime(tutorial, adapter, policy)
 	self.pending = 0
 	self.warned = {}
 	return self
+end
+
+function Runtime:setProfile(profile)
+	if profile.level ~= nil then
+		if profile.level ~= "beginner" and profile.level ~= "intermediate" and profile.level ~= "advanced" then return false end
+		self.profile.level = profile.level
+	end
+	if profile.showHints ~= nil then self.profile.showHints = profile.showHints == true end
+	return true
+end
+
+-- Overlays a string table (kind "strings") onto the tutorial; ids, goals and actions are never localized.
+function Runtime:localize(strings)
+	local t = self.tutorial
+	if type(strings) ~= "table" or strings.kind ~= "strings" or strings.schemaVersion ~= "1.0" then
+		self.diag.error("l10n.wrong_document", "", "not a string table (expected kind 'strings' and schemaVersion 1.0)")
+		return false
+	end
+	if strings.tutorialId ~= t.id then
+		self.diag.error("l10n.wrong_tutorial", "/tutorialId", "the string table belongs to another tutorial")
+		return false
+	end
+	local function set(tbl, key, target, field, path)
+		local v = tbl[key]
+		if v == nil then return end
+		if type(v) ~= "string" then self.diag.error("l10n.wrong_type", path .. "/" .. key, "expected a string") return end
+		target[field] = v
+	end
+	set(strings, "title", t, "title", "")
+	set(strings, "description", t, "description", "")
+	if type(strings.messages) == "table" then
+		for _, key in { "manualFallback", "manualOnly", "actionCancelled", "actionFailed", "endlessLoop" } do set(strings.messages, key, t.messages, key, "/messages") end
+	end
+	local translated = {}
+	if type(strings.steps) == "table" then
+		for id, entry in strings.steps do
+			local index = self:indexOf(id)
+			if index == 0 then
+				self.diag.add("l10n.unknown_step", "warning", "/steps/" .. id, "the tutorial has no step '" .. id .. "'")
+			elseif type(entry) == "table" then
+				for _, key in { "title", "description", "hint" } do set(entry, key, t.steps[index], key, "/steps/" .. id) end
+				translated[id] = true
+			end
+		end
+	end
+	for _, step in t.steps do
+		if not translated[step.id] then self.diag.add("l10n.untranslated_step", "info", "/steps/" .. step.id, "step '" .. step.id .. "' has no translation and keeps its current text") end
+	end
+	return true
 end
 
 function Runtime:indexOf(id)
@@ -375,6 +441,11 @@ function Runtime:enter(index)
 		self:finish("failed", "The tutorial was stopped because it never ends.")
 		return
 	end
+	if #steps[index].levels > 0 and not table.find(steps[index].levels, self.profile.level) then
+		self.states[index] = "skipped" -- not meant for this learner level
+		self:enter(index + 1)
+		return
+	end
 	self.current = index
 	self.states[index] = "waiting_for_detection"
 	self.history = { events = {}, actions = {}, confirmed = false }
@@ -395,7 +466,7 @@ function Runtime:enter(index)
 	end
 	self:emit("step_shown", step.id, step.title, "", index, #steps)
 	if step.highlight ~= "" and self:support("ui.highlight") ~= "unsupported" then self:emit("highlight", step.id, "", step.highlight) end
-	if step.hint ~= "" then self:emit("hint", step.id, step.hint) end
+	if step.hint ~= "" and self.profile.showHints then self:emit("hint", step.id, step.hint) end
 	if self.manualFallback then self:emit("notice", step.id, "This editor cannot verify this step automatically. Confirm it when you are done.") end
 end
 
@@ -503,7 +574,7 @@ function Runtime:runActions(list, from, firstConfirmed)
 		local result = self.adapter.execute(list[i])
 		if not result.ok then
 			self.diag.error("runtime.action_failed", list[i].id, (result.error and result.error ~= "") and result.error or "the action failed")
-			self:emit("notice", self:currentStepId(), "The automatic action failed: " .. (result.error or ""))
+			self:emit("notice", self:currentStepId(), self.tutorial.messages.actionFailed .. " " .. (result.error or ""))
 			return "failed"
 		end
 		self.history.actions[list[i].id] = true
@@ -564,6 +635,7 @@ function Runtime:save()
 	return {
 		format = "ruvyxo.tutorial.state", version = 1, tutorialId = self.tutorial.id, tutorialVersion = self.tutorial.version,
 		session = self.session, currentStep = self:currentStepId(), steps = self:stepTable(),
+		profile = { level = self.profile.level, showHints = self.profile.showHints },
 	}
 end
 
@@ -581,6 +653,7 @@ function Runtime:restore(state)
 		local v = state.steps[s.id] or "pending"
 		loaded[i] = (v == "completed" or v == "skipped" or v == "waiting_for_detection") and v or "pending"
 	end
+	if type(state.profile) == "table" then self:setProfile(state.profile) end
 	local current = self:indexOf(state.currentStep or "")
 	self.queue, self.outbox, self.pending = {}, {}, 0
 	self.states = loaded

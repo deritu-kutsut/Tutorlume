@@ -1,0 +1,74 @@
+--!nocheck
+-- Checks learner levels and string tables in the Luau port (mirrors the M9 unit tests of the C++ core).
+-- Usage, from the repository root: lune run ports/luau/run_m9
+local fs = require("@lune/fs")
+local serde = require("@lune/serde")
+local process = require("@lune/process")
+local Core = require("./RuvyxoTutorial")
+
+local failed = 0
+local function check(cond, label)
+	if not cond then failed += 1 print("FAIL " .. label) end
+end
+local function readJson(path) return serde.decode("json", fs.readFile(path)) end
+
+local function shown(commands)
+	local ids, hint = {}, false
+	for _, c in commands do
+		if c.kind == "step_shown" then table.insert(ids, c.step) end
+		if c.kind == "hint" then hint = true end
+	end
+	return table.concat(ids, ","), hint
+end
+
+local levels = readJson("examples/levels.tutorial.json")
+local function run(level, hints)
+	local tutorial = Core.load(levels)
+	local sim = Core.newSimEditor({ objects = {} })
+	local rt = Core.newRuntime(tutorial, sim)
+	rt:setProfile({ level = level, showHints = hints })
+	rt:start()
+	local all = rt:tick()
+	rt:post({ type = "step.confirm", payload = {} })
+	for _, c in rt:tick() do table.insert(all, c) end
+	return shown(all)
+end
+check(run("beginner", true) == "welcome,tour-hierarchy", "beginner path")
+check(run("advanced", true) == "welcome,shortcut", "advanced path")
+local _, withHint = run("beginner", true)
+local _, noHint = run("beginner", false)
+check(withHint and not noHint, "hints can be turned off")
+
+-- Profile survives save/restore and skipped steps are recorded.
+local tutorial = Core.load(levels)
+local sim = Core.newSimEditor({ objects = {} })
+local rt = Core.newRuntime(tutorial, sim)
+rt:setProfile({ level = "advanced", showHints = false })
+rt:start()
+rt:post({ type = "step.confirm", payload = {} })
+rt:tick()
+check(rt:stepTable()["tour-hierarchy"] == "skipped" and rt:currentStepId() == "shortcut", "skipped step recorded")
+local again = Core.newRuntime(Core.load(levels), sim)
+check(again:restore(rt:save()) and again.profile.level == "advanced" and again.profile.showHints == false, "profile restored")
+local _, d = Core.load({ schemaVersion = "1.0", id = "x", title = "X", steps = { { id = "a", title = "A", levels = { "expert" } } } })
+local codes = {}
+for _, item in d.items do codes[item.code] = true end
+check(codes["definition.unknown_level"], "unknown level rejected")
+
+-- Localization.
+local first = Core.load(readJson("examples/first-object.tutorial.json"))
+local es = readJson("examples/strings/first-object.es.strings.json")
+local rt2 = Core.newRuntime(first, Core.newSimEditor({ objects = {} }))
+check(rt2:localize(es), "localize applies")
+check(first.title == "Crea tu primer objeto y añade un componente", "title localized")
+check(first.steps[1].title == "Crea un objeto llamado Player" and first.steps[1].id == "create-object", "step localized, id intact")
+check(first.messages.manualOnly == "Este paso hay que hacerlo a mano.", "messages localized")
+rt2:start()
+local texts = {}
+for _, c in rt2:tick() do if c.kind == "step_shown" then table.insert(texts, c.text) end end
+check(texts[1] == "Crea un objeto llamado Player", "runtime emits localized text")
+local other = Core.newRuntime(Core.load(readJson("examples/first-object.tutorial.json")), Core.newSimEditor({ objects = {} }))
+check(not other:localize({ schemaVersion = "1.0", kind = "strings", tutorialId = "other", locale = "es" }), "wrong tutorial refused")
+
+if failed > 0 then print(failed .. " check(s) failed") process.exit(1) end
+print("luau m9: ok")

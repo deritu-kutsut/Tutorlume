@@ -110,6 +110,25 @@ struct Branch {
     std::string target;            // step id, or "$end"
 };
 
+// Learner level: a step may list the levels it is meant for; an empty list means every level.
+enum class Level { Beginner, Intermediate, Advanced };
+const char* toString(Level l);
+std::optional<Level> parseLevel(std::string_view s);
+
+struct LearnerProfile {
+    Level level = Level::Beginner;
+    bool showHints = true;
+};
+
+// Texts the runtime itself produces. A string table can replace them (see localization.hpp).
+struct Messages {
+    std::string manualFallback = "This editor cannot verify this step automatically. Confirm it when you are done.";
+    std::string manualOnly = "This step has to be done by hand.";
+    std::string actionCancelled = "Automatic action cancelled.";
+    std::string actionFailed = "The automatic action failed:";
+    std::string endlessLoop = "The tutorial was stopped because it never ends.";
+};
+
 struct Step {
     std::string id;
     std::string title;
@@ -121,6 +140,13 @@ struct Step {
     std::vector<ActionSpec> show;         // "Show me": risk <= 1 only
     std::vector<ActionSpec> doIt;         // "Do it for me"
     std::vector<Branch> next;             // empty = continue with the next step in order
+    std::vector<Level> levels;            // empty = shown to every learner level
+
+    bool isFor(Level level) const {
+        if (levels.empty()) return true;
+        for (Level l : levels) if (l == level) return true;
+        return false;
+    }
 };
 
 struct Tutorial {
@@ -130,6 +156,7 @@ struct Tutorial {
     std::string description;
     std::string version;
     std::vector<Step> steps;
+    Messages messages;
 
     int indexOf(std::string_view stepId) const {
         for (size_t i = 0; i < steps.size(); ++i) if (steps[i].id == stepId) return static_cast<int>(i);

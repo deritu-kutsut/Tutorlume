@@ -57,6 +57,14 @@ RTE_API int rte_restore(rte_runtime* runtime, const char* state_json);
 RTE_API const char* rte_snapshot(rte_runtime* runtime);
 RTE_API const char* rte_diagnostics(rte_runtime* runtime);
 
+/* Localization and learner profile (M9). Call before rte_start; both may also be called later.
+ * rte_localize: applies a string table (kind "strings"); returns 1 when applied, 0 otherwise (see rte_diagnostics).
+ * rte_set_profile: {"level":"beginner|intermediate|advanced","showHints":true}; returns 1 when valid.
+ * rte_choose_locale: picks the best of a JSON array of available locales for `requested`; returns the fallback if none fit. */
+RTE_API int rte_localize(rte_runtime* runtime, const char* strings_json);
+RTE_API int rte_set_profile(rte_runtime* runtime, const char* profile_json);
+RTE_API const char* rte_choose_locale(rte_runtime* runtime, const char* requested, const char* available_json, const char* fallback);
+
 #ifdef __cplusplus
 }
 #endif

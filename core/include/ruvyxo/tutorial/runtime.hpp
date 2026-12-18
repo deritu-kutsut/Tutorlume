@@ -95,6 +95,13 @@ public:
     bool awaitingConfirmation() const { return pending_ >= 0; }
     Diagnostics& diagnostics() { return diagnostics_; }
 
+    // Learner profile: steps for other levels are skipped on entry; hints can be turned off.
+    void setProfile(LearnerProfile profile) { profile_ = profile; }
+    const LearnerProfile& profile() const { return profile_; }
+
+    // Applies a string table (see localization.hpp). Returns false when it does not belong to this tutorial.
+    bool localize(const json::Value& strings);
+
     json::Value save() const;
     bool restore(const json::Value& state);
     json::Value snapshot() const; // observable state used by the conformance vectors
@@ -121,6 +128,7 @@ private:
     Tutorial tutorial_;
     EditorAdapter& adapter_;
     Policy policy_;
+    LearnerProfile profile_;
     Diagnostics diagnostics_;
     std::map<std::string, Support> capabilities_;
     SessionState session_ = SessionState::Idle;

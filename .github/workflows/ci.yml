@@ -39,9 +39,15 @@ jobs:
               v = json.load(open(path))
               if "tutorial" in v:
                   docs.append((path, v["tutorial"]))
+          docs.append(("examples/levels.tutorial.json", json.load(open("examples/levels.tutorial.json"))))
           jsonschema.validate(json.load(open(docs[0])), schema)
           for path, doc in docs[1:]:
               jsonschema.validate(doc, schema)
+              print("valid:", path)
+          strings = json.load(open("schemas/strings.schema.json"))
+          jsonschema.Draft202012Validator.check_schema(strings)
+          for path in glob.glob("examples/strings/*.json"):
+              jsonschema.validate(json.load(open(path)), strings)
               print("valid:", path)
           PY
 
@@ -57,6 +63,8 @@ jobs:
           echo "$HOME/lune" >> "$GITHUB_PATH"
       - name: Conformance vectors on the Luau port
         run: lune run ports/luau/run_conformance
+      - name: Learner levels and string tables on the Luau port
+        run: lune run ports/luau/run_m9
       - name: Roblox host (adapter and controller on Lune)
         run: lune run hosts/roblox/test
       - name: Build the Studio plugin and compile its scripts
