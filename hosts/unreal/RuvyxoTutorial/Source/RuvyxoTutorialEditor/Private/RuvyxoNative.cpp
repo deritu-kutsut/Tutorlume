@@ -46,6 +46,9 @@ bool FRuvyxoNative::Load()
 	RUVYXO_BIND(rte_save)
 	RUVYXO_BIND(rte_restore)
 	RUVYXO_BIND(rte_snapshot)
+	RUVYXO_BIND(rte_localize)
+	RUVYXO_BIND(rte_set_profile)
+	RUVYXO_BIND(rte_choose_locale)
 #undef RUVYXO_BIND
 	if (!bAll)
 	{

@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "jasper"))
-from jasper_host import Session, run_terminal  # noqa: E402  (shared C ABI binding and terminal UI)
+from jasper_host import Session, add_preference_arguments, open_session, run_terminal  # noqa: E402  (shared C ABI binding and terminal UI)
 
 
 class TcpTransport:
@@ -141,13 +141,14 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--port", type=int, help="TCP port of the bridge")
     parser.add_argument("--dir", help="bridge directory (file transport) instead of a port")
     parser.add_argument("--token", default="")
+    add_preference_arguments(parser)
     options = parser.parse_args(argv)
     if not options.port and not options.dir:
         parser.error("pass --port or --dir")
     adapter = BridgeAdapter(options.port or 0, options.token, transport=FileTransport(options.dir) if options.dir else None)
     if not adapter.connect():
         print("Could not reach the Mine-imator bridge; steps will need manual confirmation.")
-    session = Session(Path(options.tutorial).read_text(encoding="utf-8"), adapter)
+    session = open_session(Path(options.tutorial), adapter, options)
     try:
         run_terminal(session, lambda q: input(q + " [y/N] ").strip().lower() == "y")
     finally:

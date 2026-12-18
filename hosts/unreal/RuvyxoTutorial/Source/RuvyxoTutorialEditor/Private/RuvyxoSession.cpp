@@ -154,6 +154,33 @@ void FRuvyxoSession::FlushEvents()
 	PendingEvents.Reset();
 }
 
+bool FRuvyxoSession::Localize(const FString& StringsJson)
+{
+	return FRuvyxoNative::Get().rte_localize(Runtime, FTCHARToUTF8(*StringsJson).Get()) != 0;
+}
+
+bool FRuvyxoSession::SetProfile(const FString& Level, bool bShowHints)
+{
+	return FRuvyxoNative::Get().rte_set_profile(Runtime, FTCHARToUTF8(*FString::Printf(TEXT("{\"level\":\"%s\",\"showHints\":%s}"), *Level, bShowHints ? TEXT("true") : TEXT("false"))).Get()) != 0;
+}
+
+FString FRuvyxoSession::ChooseLocale(const FString& Requested, const TArray<FString>& Available, const FString& Fallback)
+{
+	FRuvyxoNative& Native = FRuvyxoNative::Get();
+	if (!Native.Load())
+	{
+		return Fallback;
+	}
+	FString List = TEXT("[");
+	for (int32 Index = 0; Index < Available.Num(); ++Index)
+	{
+		List += FString::Printf(TEXT("%s\"%s\""), Index ? TEXT(",") : TEXT(""), *Available[Index]);
+	}
+	List += TEXT("]");
+	const char* Result = Native.rte_choose_locale(nullptr, FTCHARToUTF8(*Requested).Get(), FTCHARToUTF8(*List).Get(), FTCHARToUTF8(*Fallback).Get());
+	return Result ? FString(UTF8_TO_TCHAR(Result)) : Fallback;
+}
+
 bool FRuvyxoSession::Start()
 {
 	return FRuvyxoNative::Get().rte_start(Runtime) != 0;

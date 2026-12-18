@@ -59,7 +59,10 @@ local function row(parent, order)
 	return r
 end
 
--- options: { widget = DockWidgetPluginGui, controller, tutorials = { {name, load = function() -> doc} } }
+local LANGUAGE_NAMES = { en = "English", es = "Español", pt = "Português", fr = "Français", de = "Deutsch", it = "Italiano", ja = "日本語", ko = "한국어", ru = "Русский", ["zh-CN"] = "简体中文" }
+local LEVELS = { { "beginner", "Beginner" }, { "intermediate", "Intermediate" }, { "advanced", "Advanced" } }
+
+-- options: { widget = DockWidgetPluginGui, controller, tutorials = { {name, load = function() -> doc, strings = { [locale] = string table }} } }
 function Panel.build(options)
 	local widget, controller, tutorials = options.widget, options.controller, options.tutorials
 	local root = Instance.new("Frame")
@@ -81,6 +84,48 @@ function Panel.build(options)
 	list.Padding = UDim.new(0, 8)
 	list.SortOrder = Enum.SortOrder.LayoutOrder
 	list.Parent = scroll
+
+	-- Preferences: language, learner level and hints. Changing one re-applies it to the open tutorial.
+	local prefs = Instance.new("Frame")
+	prefs.BackgroundTransparency = 1
+	prefs.AutomaticSize = Enum.AutomaticSize.Y
+	prefs.Size = UDim2.new(1, 0, 0, 0)
+	prefs.LayoutOrder = 0
+	local prefsLayout = Instance.new("UIListLayout")
+	prefsLayout.Padding = UDim.new(0, 4)
+	prefsLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	prefsLayout.Parent = prefs
+	prefs.Parent = scroll
+	local locales, seen = {}, {}
+	for _, tutorial in tutorials do
+		for code in tutorial.strings or {} do
+			if not seen[code] then seen[code] = true table.insert(locales, code) end
+		end
+	end
+	table.sort(locales)
+	local restyle
+
+	local function rebuildPrefs()
+		for _, child in prefs:GetChildren() do if not child:IsA("UIListLayout") then child:Destroy() end end
+		local function choice(order, caption, options, selected, onPick)
+			local r = row(prefs, order)
+			local l = label(r, 0, 13)
+			l.AutomaticSize = Enum.AutomaticSize.XY
+			l.Size = UDim2.new(0, 0, 0, 22)
+			l.Text = caption
+			for index, option in options do
+				button(r, (option[1] == selected and "● " or "") .. option[2], index, function() onPick(option[1]) end)
+			end
+		end
+		if #locales > 0 then
+			local options = { { "auto", "Auto" }, { "default", "English" } }
+			for _, code in locales do table.insert(options, { code, LANGUAGE_NAMES[code] or code }) end
+			choice(1, "Language", options, controller.language, function(code) controller:setLanguage(code) rebuildPrefs() end)
+		end
+		choice(2, "Level", LEVELS, controller.level, function(level) controller:setLevel(level) rebuildPrefs() end)
+		choice(3, "Hints", { { true, "On" }, { false, "Off" } }, controller.hints, function(on) controller:setHints(on) rebuildPrefs() end)
+		restyle()
+	end
 
 	-- Tutorial picker
 	local picker = Instance.new("Frame")
@@ -135,7 +180,7 @@ function Panel.build(options)
 	buttons[#buttons + 1] = button(actions, "Restart", 5, act(function() controller:restart() end))
 	buttons[#buttons + 1] = button(actions, "All tutorials", 6, function() controller.runtime = nil active.Visible = false picker.Visible = true end)
 
-	local function restyle()
+	restyle = function()
 		local bg = themeColor(Enum.StudioStyleGuideColor.MainBackground)
 		local text = themeColor(Enum.StudioStyleGuideColor.MainText)
 		root.BackgroundColor3 = bg
@@ -165,7 +210,7 @@ function Panel.build(options)
 
 	for index, tutorial in tutorials do
 		button(picker, tutorial.name, index, function()
-			local ok, message = controller:load(tutorial.load())
+			local ok, message = controller:load(tutorial.load(), tutorial.strings)
 			if not ok then controller.view.notice = tostring(message) end
 			picker.Visible, active.Visible = false, true
 			restyle()
@@ -174,7 +219,7 @@ function Panel.build(options)
 	end
 
 	pcall(function() settings().Studio.ThemeChanged:Connect(restyle) end)
-	restyle()
+	rebuildPrefs()
 	task.spawn(function()
 		while widget.Parent ~= nil do
 			if widget.Enabled and controller.runtime then controller:pump() render() end

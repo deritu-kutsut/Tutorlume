@@ -23,20 +23,35 @@ local controller = Controller.new({
 		get = function(key) return plugin:GetSetting(key) end,
 		set = function(key, value) plugin:SetSetting(key, value) end,
 	},
+	systemLocale = (function()
+		local ok, id = pcall(function() return game:GetService("StudioService").StudioLocaleId end)
+		return ok and id or "en"
+	end)(),
 	json = { encode = function(t) return HttpService:JSONEncode(t) end, decode = function(s) return HttpService:JSONDecode(s) end },
 })
 
+-- String tables are StringValues named "<tutorial id>.<locale>" (e.g. first-part.es) in a "Strings" folder next to the tutorials.
 local tutorials = {}
-local function collect(folder)
+local function collect(folder, stringsFolder)
 	if not folder then return end
 	for _, item in folder:GetChildren() do
 		if item:IsA("StringValue") then
-			table.insert(tutorials, { name = item.Name, load = function() return HttpService:JSONDecode(item.Value) end })
+			local strings = {}
+			if stringsFolder then
+				local prefix = item.Name .. "."
+				for _, candidate in stringsFolder:GetChildren() do
+					if candidate:IsA("StringValue") and string.sub(candidate.Name, 1, #prefix) == prefix then
+						local ok, doc = pcall(function() return HttpService:JSONDecode(candidate.Value) end)
+						if ok then strings[string.sub(candidate.Name, #prefix + 1)] = doc end
+					end
+				end
+			end
+			table.insert(tutorials, { name = item.Name, load = function() return HttpService:JSONDecode(item.Value) end, strings = strings })
 		end
 	end
 end
-collect(script:FindFirstChild("Tutorials"))
-collect(ServerStorage:FindFirstChild("RuvyxoTutorials"))
+collect(script:FindFirstChild("Tutorials"), script:FindFirstChild("Strings"))
+collect(ServerStorage:FindFirstChild("RuvyxoTutorials"), ServerStorage:FindFirstChild("RuvyxoStrings"))
 
 local widget = plugin:CreateDockWidgetPluginGui("RuvyxoTutorials", DockWidgetPluginGuiInfo.new(Enum.InitialDockState.Right, false, false, 360, 460, 280, 240))
 widget.Title = "Ruvyxo Tutorials"

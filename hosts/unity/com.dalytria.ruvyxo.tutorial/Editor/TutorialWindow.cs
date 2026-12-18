@@ -44,6 +44,43 @@ namespace Ruvyxo.Tutorials.Editor
             _selected = Mathf.Clamp(_selected, 0, Mathf.Max(0, _paths.Count - 1));
         }
 
+        static readonly Dictionary<string, string> LanguageNames = new Dictionary<string, string>
+        {
+            ["en"] = "English", ["es"] = "Español", ["pt"] = "Português", ["fr"] = "Français", ["de"] = "Deutsch",
+            ["it"] = "Italiano", ["ja"] = "日本語", ["ko"] = "한국어", ["ru"] = "Русский", ["zh-CN"] = "简体中文",
+        };
+
+        static string LanguageLabel(string code) => code == "auto" ? "Auto" : code == "default" ? "Tutorial's own text" : LanguageNames.TryGetValue(code, out var n) ? n : code;
+
+        // Locales that have a string table for the tutorial that is open (or selected in the list).
+        List<string> Locales()
+        {
+            string id = TutorialController.Session != null ? TutorialController.Session.TutorialId
+                : _paths.Count > 0 ? TutorialController.TutorialIdOf(File.ReadAllText(_paths[_selected])) : "";
+            var locales = new List<string>(TutorialController.FindStringTables(id).Keys);
+            locales.Sort();
+            return locales;
+        }
+
+        void Preferences()
+        {
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                var codes = new List<string> { "auto", "default" };
+                codes.AddRange(Locales());
+                if (!codes.Contains(TutorialController.Language)) codes.Add(TutorialController.Language);
+                var names = codes.ConvertAll(LanguageLabel);
+                EditorGUILayout.LabelField("Language", GUILayout.Width(60));
+                int language = EditorGUILayout.Popup(codes.IndexOf(TutorialController.Language), names.ToArray());
+                if (language >= 0 && codes[language] != TutorialController.Language) TutorialController.Language = codes[language];
+                EditorGUILayout.LabelField("Level", GUILayout.Width(40));
+                int level = EditorGUILayout.Popup(System.Array.IndexOf(TutorialController.Levels, TutorialController.Level), new[] { "Beginner", "Intermediate", "Advanced" });
+                if (level >= 0 && TutorialController.Levels[level] != TutorialController.Level) TutorialController.Level = TutorialController.Levels[level];
+                bool hints = GUILayout.Toggle(TutorialController.Hints, "Hints", GUILayout.Width(52));
+                if (hints != TutorialController.Hints) TutorialController.Hints = hints;
+            }
+        }
+
         void Styles()
         {
             if (_title != null) return;
@@ -68,6 +105,8 @@ namespace Ruvyxo.Tutorials.Editor
                 }
                 if (GUILayout.Button("↻", EditorStyles.toolbarButton, GUILayout.Width(24))) Refresh();
             }
+
+            Preferences();
 
             if (!string.IsNullOrEmpty(TutorialController.LoadError))
             {

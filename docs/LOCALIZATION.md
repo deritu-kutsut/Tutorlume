@@ -27,11 +27,25 @@ A host lists the tables it ships, asks the editor for its language, negotiates, 
 
 - A step may list `"levels": ["beginner"]`. Steps not meant for the learner's level are skipped on entry (state `skipped`, no branches followed) and the tutorial continues with the next step. No `levels` means every level.
 - `showHints: false` suppresses `hint` commands.
-- The profile is saved with the progress and restored with it. Default: `beginner`, hints on, so tutorials without `levels` behave exactly as before.
+- The profile is a host preference, not saved progress: the host stores it and sets it before `rte_start` / restoring. Default: `beginner`, hints on, so tutorials without `levels` behave exactly as before.
 
 Example: `examples/levels.tutorial.json`. Tests: `rte_tests` (C++), `lune run ports/luau/run_m9` (Luau port).
 
+## Language, level and hints in each host
+
+| Host | Where | Stored in | String tables from |
+| --- | --- | --- | --- |
+| Unity | Language / Level / Hints row at the top of Tools > Ruvyxo Tutorials | `EditorPrefs` | any `*.strings.json` in the project or packages |
+| Unreal | Language / Level combos and a Hints check box in the panel | per-project editor settings (`[Ruvyxo.Tutorial]`) | `Content/Tutorials` of the plugin and `Content/Ruvyxo/Tutorials` of the project |
+| Roblox Studio | Language / Level / Hints buttons at the top of the dock widget | `plugin:SetSetting` | `Strings` folder of the plugin (`<tutorial id>.<locale>` StringValues) and `ServerStorage.RuvyxoStrings` |
+| Jasper, Mine-imator (terminal) | `--language auto\|default\|<locale>`, `--level`, `--no-hints`, `--strings <dir>` | command line | `*.strings.json` next to the tutorial and each `--strings` folder |
+
+"Auto" follows the editor's language and negotiates with the tables found (`es-MX` uses `es`). "Tutorial's own text" is the language of the tutorial file.
+Changing a preference in a panel re-applies it to the open tutorial and keeps its progress (not when it has already finished). The core does not save the profile: each host keeps its own preference.
+
 ## Not done yet
 
-- No language/level picker in the Unity, Unreal, Roblox or Jasper panels, and the authoring tool does not edit string tables or `levels`.
+- The panels' own labels (buttons, "Step 1 of 5") are still English; only tutorial texts and the runtime's messages are translated.
+- The authoring tool does not edit string tables or `levels`.
+- The panels have been compiled and exercised through their controllers/tests, but nobody has looked at the new selectors on screen (Unity window, Slate panel, Roblox dock widget).
 - Conformance vectors do not cover levels/strings (the C++ and Luau ports are tested separately); other ports must be checked by hand.

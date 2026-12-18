@@ -64,5 +64,31 @@ check(adapter:execute({ id = "editor.import_asset", args = { path = "x" } }).ok 
 check(adapter:execute({ id = "editor.create_folder", args = { path = "../escape" } }).ok == false, "folder path traversal is refused")
 check(adapter:execute({ id = "editor.create_folder", args = { path = "Props/Trees" } }).ok == true and workspace:FindFirstChild("Props") ~= nil, "nested folders are created")
 
+-- Language, level and hints: preferences persist, apply to the open tutorial and keep its progress.
+do
+	local es = serde.decode("json", fs.readFile("hosts/roblox/strings/first-part.es.strings.json"))
+	local prefs = {}
+	local pstore = { get = function(k) return prefs[k] end, set = function(k, v) prefs[k] = v end }
+	local ws = Instance.new("Folder")
+	ws.Name = "Workspace"
+	local c = Controller.new({ core = Core, adapter = Adapter.new({ root = ws, selection = selection, newInstance = Instance.new }), store = pstore, json = json, systemLocale = "es-MX" })
+	check(c.language == "auto" and c.level == "beginner" and c.hints == true, "default preferences")
+	check(c:load(doc, { es = es }), "loads with a string table")
+	check(c.view.title == "Crea una pieza llamada Player", "auto language follows the editor locale (es-MX -> es)")
+	c:setLanguage("default")
+	check(c.view.title == "Create a part named Player" and prefs["ruvyxo.language"] == "default", "default language shows the tutorial text and is saved")
+	c:setLanguage("es")
+	c:doIt(function() return true end)
+	check(c.runtime:snapshot().step == "select-part", "a step was completed in Spanish")
+	c:setLanguage("default")
+	check(c.runtime:snapshot().step == "select-part" and c.view.title == "Select Player", "switching language keeps progress")
+	c:setLevel("advanced")
+	check(c.level == "advanced" and prefs["ruvyxo.level"] == "advanced" and c:setLevel("expert") == false, "level is validated and saved")
+	c:setHints(false)
+	check(c.hints == false and prefs["ruvyxo.hints"] == false, "hints preference saved")
+	local again = Controller.new({ core = Core, adapter = Adapter.new({ root = ws, selection = selection, newInstance = Instance.new }), store = pstore, json = json })
+	check(again.language == "default" and again.level == "advanced" and again.hints == false, "preferences are read back on the next session")
+end
+
 if failures == 0 then print("roblox host: all checks passed") end
 process.exit(if failures == 0 then 0 else 1)

@@ -20,5 +20,7 @@ visit(root)
 local tutorials = root:FindFirstChild("Tutorials")
 local n = tutorials and #tutorials:GetChildren() or 0
 if n == 0 then bad += 1 print("FAIL no tutorials in the plugin") end
+local strings = root:FindFirstChild("Strings")
+if not strings or #strings:GetChildren() == 0 then bad += 1 print("FAIL no string tables in the plugin") end
 print(string.format("%d scripts compiled, %d tutorial(s), %d problem(s)", count, n, bad))
 process.exit(if bad == 0 then 0 else 1)

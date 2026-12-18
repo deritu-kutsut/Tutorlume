@@ -66,6 +66,17 @@ namespace Ruvyxo.Tutorials.Editor
             return _answer;
         }
 
+        // Applies a string table (see docs/LOCALIZATION.md). Call before Start or Restore.
+        public bool Localize(string stringsJson) => Native.rte_localize(_runtime, Native.Utf8(stringsJson)) == 1;
+
+        // level: "beginner", "intermediate" or "advanced". Call before Start or Restore.
+        public bool SetProfile(string level, bool showHints) =>
+            Native.rte_set_profile(_runtime, Native.Utf8("{\"level\":" + MiniJson.Serialize(level) + ",\"showHints\":" + (showHints ? "true" : "false") + "}")) == 1;
+
+        // Best of `available` for `requested` (exact, same language, any variant), or `fallback`.
+        public static string ChooseLocale(string requested, IList<string> available, string fallback) =>
+            Native.Str(Native.rte_choose_locale(IntPtr.Zero, Native.Utf8(requested), Native.Utf8(MiniJson.Serialize(new List<object>(available))), Native.Utf8(fallback)));
+
         public bool Start() => Native.rte_start(_runtime) == 1;
         public void Restart() => Native.rte_restart(_runtime);
         public void Skip() => Native.rte_skip(_runtime);

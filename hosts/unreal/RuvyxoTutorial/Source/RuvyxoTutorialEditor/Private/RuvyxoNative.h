@@ -35,6 +35,9 @@ public:
 	const char* (*rte_save)(void*) = nullptr;
 	int (*rte_restore)(void*, const char*) = nullptr;
 	const char* (*rte_snapshot)(void*) = nullptr;
+	int (*rte_localize)(void*, const char*) = nullptr;
+	int (*rte_set_profile)(void*, const char*) = nullptr;
+	const char* (*rte_choose_locale)(void*, const char*, const char*, const char*) = nullptr;
 
 private:
 	void* Handle = nullptr;

@@ -21,6 +21,13 @@ public:
 	static TSharedPtr<FRuvyxoSession> Create(const FString& TutorialJson, FString& OutError);
 	~FRuvyxoSession();
 
+	/** Applies a string table (docs/LOCALIZATION.md). Call before Start or Restore. */
+	bool Localize(const FString& StringsJson);
+	/** Level is "beginner", "intermediate" or "advanced". Call before Start or Restore. */
+	bool SetProfile(const FString& Level, bool bShowHints);
+	/** Best of Available for Requested (exact, same language, any variant), or Fallback. */
+	static FString ChooseLocale(const FString& Requested, const TArray<FString>& Available, const FString& Fallback);
+
 	bool Start();
 	void Restart();
 	bool Restore(const FString& StateJson);

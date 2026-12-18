@@ -1,5 +1,8 @@
 // Ruvyxo Tutorial Engine - Unreal host: module, controller and dockable panel (Window > Ruvyxo Tutorials, or Tools menu).
 #include "Containers/Ticker.h"
+#include "Internationalization/Internationalization.h"
+#include "Internationalization/Culture.h"
+#include "Misc/ConfigCacheIni.h"
 #include "HAL/FileManager.h"
 #include "Interfaces/IPluginManager.h"
 #include "Framework/Application/SlateApplication.h"
@@ -16,6 +19,7 @@
 #include "Widgets/DeclarativeSyntaxSupport.h"
 #include "Widgets/Docking/SDockTab.h"
 #include "Widgets/Input/SButton.h"
+#include "Widgets/Input/SCheckBox.h"
 #include "Widgets/Input/SComboBox.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SScrollBox.h"
@@ -33,6 +37,21 @@ FName TabForElement(const FString& Element)
 	if (Element.StartsWith(TEXT("editor.console"))) return FName("OutputLog");
 	return NAME_None;
 }
+
+FString LevelLabel(const FString& Level)
+{
+	return Level == TEXT("advanced") ? TEXT("Advanced") : Level == TEXT("intermediate") ? TEXT("Intermediate") : TEXT("Beginner");
+}
+
+FString LanguageLabel(const FString& Code)
+{
+	static const TMap<FString, FString> Names = {
+		{TEXT("auto"), TEXT("Auto")}, {TEXT("default"), TEXT("Tutorial's own text")}, {TEXT("en"), TEXT("English")}, {TEXT("es"), TEXT("Español")},
+		{TEXT("pt"), TEXT("Português")}, {TEXT("fr"), TEXT("Français")}, {TEXT("de"), TEXT("Deutsch")}, {TEXT("it"), TEXT("Italiano")},
+	};
+	const FString* Name = Names.Find(Code);
+	return Name ? *Name : Code;
+}
 } // namespace
 
 /** Owns the running tutorial and the text the panel shows. */
@@ -47,20 +66,50 @@ public:
 
 	TArray<TSharedPtr<FString>> Names;
 	TArray<FString> Paths;
+	TArray<TSharedPtr<FString>> LanguageOptions;
+	TArray<TSharedPtr<FString>> LevelOptions = {MakeShared<FString>(TEXT("beginner")), MakeShared<FString>(TEXT("intermediate")), MakeShared<FString>(TEXT("advanced"))};
 	FText Title, Body, Hint, Progress, Notice;
 	bool bRunning = false;
 	bool bCompleted = false;
+
+	// Learner preferences live in the per-project editor settings and apply to the open tutorial, keeping its progress.
+	FString Language() const { return GetPref(TEXT("Language"), TEXT("auto")); }
+	FString Level() const
+	{
+		const FString Value = GetPref(TEXT("Level"), TEXT("beginner"));
+		return (Value == TEXT("intermediate") || Value == TEXT("advanced")) ? Value : TEXT("beginner");
+	}
+	bool Hints() const { return GetPref(TEXT("Hints"), TEXT("1")) != TEXT("0"); }
+	void SetLanguage(const FString& Code) { SetPref(TEXT("Language"), Code); Reload(); }
+	void SetLevel(const FString& Value) { SetPref(TEXT("Level"), Value); Reload(); }
+	void SetHints(bool bOn) { SetPref(TEXT("Hints"), bOn ? TEXT("1") : TEXT("0")); Reload(); }
+
+	/** Language choices for the tutorial at Index (the open one when negative): Auto, the tutorial's own text, and each string table found. */
+	void RefreshLanguages(int32 Index)
+	{
+		LanguageOptions.Reset();
+		LanguageOptions.Add(MakeShared<FString>(TEXT("auto")));
+		LanguageOptions.Add(MakeShared<FString>(TEXT("default")));
+		FString Id = TutorialId;
+		FString Json;
+		if (Index >= 0 && Paths.IsValidIndex(Index) && FFileHelper::LoadFileToString(Json, *Paths[Index]))
+		{
+			Id = ParseId(Json);
+		}
+		TArray<FString> Locales;
+		FindTables(Id).GenerateKeyArray(Locales);
+		Locales.Sort();
+		for (const FString& Locale : Locales)
+		{
+			LanguageOptions.Add(MakeShared<FString>(Locale));
+		}
+	}
 
 	void Refresh()
 	{
 		Names.Reset();
 		Paths.Reset();
-		TArray<FString> Roots;
-		if (TSharedPtr<IPlugin> Plugin = IPluginManager::Get().FindPlugin(TEXT("RuvyxoTutorial")))
-		{
-			Roots.Add(FPaths::Combine(Plugin->GetBaseDir(), TEXT("Content/Tutorials")));
-		}
-		Roots.Add(FPaths::Combine(FPaths::ProjectContentDir(), TEXT("Ruvyxo/Tutorials")));
+		const TArray<FString> Roots = TutorialRoots();
 		for (const FString& Root : Roots)
 		{
 			TArray<FString> Files;
@@ -93,8 +142,17 @@ public:
 			Notice = FText::FromString(Error);
 			return;
 		}
-		ReadDescriptions(Json);
+		CurrentIndex = Index;
 		TutorialId = ParseId(Json);
+		ReadDescriptions(Json);
+		Session->SetProfile(Level(), Hints());
+		const TMap<FString, FString> Tables = FindTables(TutorialId);
+		const FString Locale = EffectiveLocale(Tables);
+		if (!Locale.IsEmpty())
+		{
+			Session->Localize(Tables.FindRef(Locale));
+			OverlayDescriptions(Tables.FindRef(Locale)); // the core localizes titles and hints; descriptions are shown by this host
+		}
 		bCompleted = false;
 		bRunning = true;
 		Notice = FText::GetEmpty();
@@ -140,6 +198,16 @@ public:
 		}
 	}
 
+	void Reload()
+	{
+		if (!Session.IsValid() || bCompleted)
+		{
+			return;
+		}
+		Pump(); // saves the progress, which the new session restores
+		StartTutorial(CurrentIndex);
+	}
+
 	void ShowMe() { if (Session.IsValid()) { Report(Session->ShowMe()); Pump(); } }
 	void Confirm() { if (Session.IsValid()) { Session->ConfirmStep(); Pump(); } }
 	void Skip() { if (Session.IsValid()) { Session->Skip(); Pump(); } }
@@ -164,7 +232,93 @@ private:
 	TSharedPtr<FRuvyxoSession> Session;
 	FTSTicker::FDelegateHandle Ticker;
 	FString TutorialId;
+	int32 CurrentIndex = INDEX_NONE;
 	TMap<FString, FString> Descriptions;
+
+	static constexpr const TCHAR* PrefSection = TEXT("Ruvyxo.Tutorial");
+
+	static FString GetPref(const TCHAR* Key, const FString& Default)
+	{
+		FString Value;
+		return GConfig && GConfig->GetString(PrefSection, Key, Value, GEditorPerProjectIni) ? Value : Default;
+	}
+
+	static void SetPref(const TCHAR* Key, const FString& Value)
+	{
+		if (GConfig)
+		{
+			GConfig->SetString(PrefSection, Key, *Value, GEditorPerProjectIni);
+			GConfig->Flush(false, GEditorPerProjectIni);
+		}
+	}
+
+	static TArray<FString> TutorialRoots()
+	{
+		TArray<FString> Roots;
+		if (TSharedPtr<IPlugin> Plugin = IPluginManager::Get().FindPlugin(TEXT("RuvyxoTutorial")))
+		{
+			Roots.Add(FPaths::Combine(Plugin->GetBaseDir(), TEXT("Content/Tutorials")));
+		}
+		Roots.Add(FPaths::Combine(FPaths::ProjectContentDir(), TEXT("Ruvyxo/Tutorials")));
+		return Roots;
+	}
+
+	/** Locale -> string table JSON for a tutorial id, from every *.strings.json next to the tutorials. */
+	static TMap<FString, FString> FindTables(const FString& Id)
+	{
+		TMap<FString, FString> Found;
+		for (const FString& Root : TutorialRoots())
+		{
+			TArray<FString> Files;
+			IFileManager::Get().FindFiles(Files, *FPaths::Combine(Root, TEXT("*.strings.json")), true, false);
+			for (const FString& File : Files)
+			{
+				FString Text, TableId, Locale;
+				TSharedPtr<FJsonObject> Doc;
+				if (FFileHelper::LoadFileToString(Text, *FPaths::Combine(Root, File)) && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Doc) && Doc.IsValid()
+					&& Doc->TryGetStringField(TEXT("tutorialId"), TableId) && TableId == Id && Doc->TryGetStringField(TEXT("locale"), Locale) && !Locale.IsEmpty())
+				{
+					Found.Add(Locale, Text);
+				}
+			}
+		}
+		return Found;
+	}
+
+	/** The locale whose table applies for the Language preference, or empty for the tutorial's own text. */
+	FString EffectiveLocale(const TMap<FString, FString>& Tables) const
+	{
+		const FString Preference = Language();
+		if (Preference == TEXT("default"))
+		{
+			return FString();
+		}
+		if (Preference != TEXT("auto"))
+		{
+			return Tables.Contains(Preference) ? Preference : FString();
+		}
+		TArray<FString> Available;
+		Tables.GenerateKeyArray(Available);
+		return FRuvyxoSession::ChooseLocale(FInternationalization::Get().GetCurrentCulture()->GetName(), Available, FString());
+	}
+
+	void OverlayDescriptions(const FString& TableJson)
+	{
+		TSharedPtr<FJsonObject> Doc;
+		const TSharedPtr<FJsonObject>* Steps = nullptr;
+		if (FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(TableJson), Doc) && Doc.IsValid() && Doc->TryGetObjectField(TEXT("steps"), Steps))
+		{
+			for (const TPair<FString, TSharedPtr<FJsonValue>>& Entry : (*Steps)->Values)
+			{
+				const TSharedPtr<FJsonObject>* Texts = nullptr;
+				FString Description;
+				if (Entry.Value->TryGetObject(Texts) && (*Texts)->TryGetStringField(TEXT("description"), Description))
+				{
+					Descriptions.Add(Entry.Key, Description);
+				}
+			}
+		}
+	}
 
 	FString StatePath() const { return FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Ruvyxo"), TutorialId + TEXT(".state.json")); }
 
@@ -290,6 +444,7 @@ public:
 	{
 		FRuvyxoController& C = FRuvyxoController::Get();
 		C.Refresh();
+		C.RefreshLanguages(C.Names.Num() > 0 ? 0 : INDEX_NONE);
 		auto Label = [](const TCHAR* Text) { return FText::FromString(Text); };
 		auto Action = [](const TCHAR* Text, TFunction<void()> Fn) {
 			return SNew(SButton).Text(FText::FromString(Text)).OnClicked_Lambda([Fn]() { Fn(); return FReply::Handled(); });
@@ -305,7 +460,13 @@ public:
 					SAssignNew(Combo, SComboBox<TSharedPtr<FString>>)
 					.OptionsSource(&C.Names)
 					.OnGenerateWidget_Lambda([](TSharedPtr<FString> Item) { return SNew(STextBlock).Text(FText::FromString(*Item)); })
-					.OnSelectionChanged_Lambda([this](TSharedPtr<FString> Item, ESelectInfo::Type) { Selected = Item; })
+					.OnSelectionChanged_Lambda([this](TSharedPtr<FString> Item, ESelectInfo::Type)
+					{
+						Selected = Item;
+						FRuvyxoController& Ctl = FRuvyxoController::Get();
+						Ctl.RefreshLanguages(Ctl.Names.IndexOfByPredicate([this](const TSharedPtr<FString>& N) { return N == Selected; }));
+						if (LanguageCombo.IsValid()) { LanguageCombo->RefreshOptions(); }
+					})
 					[
 						SNew(STextBlock).Text_Lambda([this]() { return Selected.IsValid() ? FText::FromString(*Selected) : FText::FromString(TEXT("Choose a tutorial")); })
 					]
@@ -316,6 +477,47 @@ public:
 						FRuvyxoController& Ctl = FRuvyxoController::Get();
 						Ctl.StartTutorial(Ctl.Names.IndexOfByPredicate([this](const TSharedPtr<FString>& N) { return N == Selected; }));
 					})
+				]
+			]
+			+ SVerticalBox::Slot().AutoHeight().Padding(8, 0, 8, 4)
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 4, 0)[SNew(STextBlock).Text(FText::FromString(TEXT("Language")))]
+				+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0, 0, 8, 0)
+				[
+					SAssignNew(LanguageCombo, SComboBox<TSharedPtr<FString>>)
+					.OptionsSource(&C.LanguageOptions)
+					.OnGenerateWidget_Lambda([](TSharedPtr<FString> Item) { return SNew(STextBlock).Text(FText::FromString(LanguageLabel(*Item))); })
+					.OnSelectionChanged_Lambda([](TSharedPtr<FString> Item, ESelectInfo::Type Info)
+					{
+						if (Item.IsValid() && Info != ESelectInfo::Direct) { FRuvyxoController::Get().SetLanguage(*Item); }
+					})
+					[
+						SNew(STextBlock).Text_Lambda([]() { return FText::FromString(LanguageLabel(FRuvyxoController::Get().Language())); })
+					]
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 4, 0)[SNew(STextBlock).Text(FText::FromString(TEXT("Level")))]
+				+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0, 0, 8, 0)
+				[
+					SNew(SComboBox<TSharedPtr<FString>>)
+					.OptionsSource(&C.LevelOptions)
+					.OnGenerateWidget_Lambda([](TSharedPtr<FString> Item) { return SNew(STextBlock).Text(FText::FromString(LevelLabel(*Item))); })
+					.OnSelectionChanged_Lambda([](TSharedPtr<FString> Item, ESelectInfo::Type Info)
+					{
+						if (Item.IsValid() && Info != ESelectInfo::Direct) { FRuvyxoController::Get().SetLevel(*Item); }
+					})
+					[
+						SNew(STextBlock).Text_Lambda([]() { return FText::FromString(LevelLabel(FRuvyxoController::Get().Level())); })
+					]
+				]
+				+ SHorizontalBox::Slot().AutoWidth()
+				[
+					SNew(SCheckBox)
+					.IsChecked_Lambda([]() { return FRuvyxoController::Get().Hints() ? ECheckBoxState::Checked : ECheckBoxState::Unchecked; })
+					.OnCheckStateChanged_Lambda([](ECheckBoxState State) { FRuvyxoController::Get().SetHints(State == ECheckBoxState::Checked); })
+					[
+						SNew(STextBlock).Text(FText::FromString(TEXT("Hints")))
+					]
 				]
 			]
 			+ SVerticalBox::Slot().AutoHeight().Padding(8, 0)
@@ -353,6 +555,7 @@ public:
 
 private:
 	TSharedPtr<SComboBox<TSharedPtr<FString>>> Combo;
+	TSharedPtr<SComboBox<TSharedPtr<FString>>> LanguageCombo;
 	TSharedPtr<FString> Selected;
 };
 

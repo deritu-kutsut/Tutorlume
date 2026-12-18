@@ -3,3 +3,4 @@ build/
 *.obj
 *.pdb
 dist/
+__pycache__/

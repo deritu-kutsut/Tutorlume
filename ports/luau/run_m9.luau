@@ -49,7 +49,9 @@ rt:post({ type = "step.confirm", payload = {} })
 rt:tick()
 check(rt:stepTable()["tour-hierarchy"] == "skipped" and rt:currentStepId() == "shortcut", "skipped step recorded")
 local again = Core.newRuntime(Core.load(levels), sim)
-check(again:restore(rt:save()) and again.profile.level == "advanced" and again.profile.showHints == false, "profile restored")
+again:setProfile({ level = "advanced", showHints = false }) -- the profile is a host preference, not saved progress
+check(again:restore(rt:save()) and again.profile.level == "advanced" and again:currentStepId() == "shortcut", "progress restored under the host profile")
+check(Core.chooseLocale("es-MX", { "en", "es" }, "en") == "es" and Core.chooseLocale("pt", { "pt-BR" }, "en") == "pt-BR" and Core.chooseLocale("de", { "en" }, "en") == "en", "locale negotiation")
 local _, d = Core.load({ schemaVersion = "1.0", id = "x", title = "X", steps = { { id = "a", title = "A", levels = { "expert" } } } })
 local codes = {}
 for _, item in d.items do codes[item.code] = true end

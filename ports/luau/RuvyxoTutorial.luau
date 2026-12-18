@@ -230,6 +230,18 @@ local function step(diag, v, path)
 end
 
 -- Returns tutorial, diagnostics. The tutorial is nil when there are errors.
+-- Picks the best of `available` (array of locale codes) for `requested`: exact, same language, any variant, else fallback.
+function M.chooseLocale(requested, available, fallback)
+	local function norm(l) return string.lower((string.gsub(l or "", "_", "-"))) end
+	local function lang(l) return string.match(l, "^[^-]*") end
+	local want = norm(requested)
+	if want == "" then return fallback end
+	for _, a in available do if norm(a) == want then return a end end
+	for _, a in available do if norm(a) == lang(want) then return a end end
+	for _, a in available do if lang(norm(a)) == lang(want) then return a end end
+	return fallback
+end
+
 function M.load(doc)
 	local diag = newDiagnostics()
 	if type(doc) ~= "table" then diag.error("definition.wrong_type", "", "the tutorial document must be an object") return nil, diag end
@@ -635,7 +647,6 @@ function Runtime:save()
 	return {
 		format = "ruvyxo.tutorial.state", version = 1, tutorialId = self.tutorial.id, tutorialVersion = self.tutorial.version,
 		session = self.session, currentStep = self:currentStepId(), steps = self:stepTable(),
-		profile = { level = self.profile.level, showHints = self.profile.showHints },
 	}
 end
 
@@ -653,7 +664,6 @@ function Runtime:restore(state)
 		local v = state.steps[s.id] or "pending"
 		loaded[i] = (v == "completed" or v == "skipped" or v == "waiting_for_detection") and v or "pending"
 	end
-	if type(state.profile) == "table" then self:setProfile(state.profile) end
 	local current = self:indexOf(state.currentStep or "")
 	self.queue, self.outbox, self.pending = {}, {}, 0
 	self.states = loaded

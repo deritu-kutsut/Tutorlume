@@ -9,7 +9,9 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from jasper_host import JasperAdapter, Session  # noqa: E402
+import argparse  # noqa: E402
+
+from jasper_host import JasperAdapter, Session, add_preference_arguments, find_string_tables, open_session, pick_strings  # noqa: E402
 
 
 class FakeJasper:
@@ -69,6 +71,34 @@ def main():
     print("session:", snap["session"], "| tools called:", sorted(set(fake.calls)))
     assert snap["session"] == "completed", snap
     session.close()
+
+    # Language and level: the CLI options pick a table, apply the level and silence hints.
+    parser = argparse.ArgumentParser()
+    add_preference_arguments(parser)
+    tutorial = root / "examples" / "first-object.tutorial.json"
+    strings_dir = root / "examples" / "strings"
+
+    def first_shown(options):
+        s = open_session(tutorial, JasperAdapter(FakeJasper()), parser.parse_args(options))
+        s.start()
+        commands = s.tick()
+        s.close()
+        return [c["text"] for c in commands if c["kind"] == "step_shown"], any(c["kind"] == "hint" for c in commands)
+
+    tables = find_string_tables(text, [tutorial.parent, strings_dir])
+    assert sorted(tables) == ["es"], tables
+    assert first_shown(["--strings", str(strings_dir), "--language", "es"])[0] == ["Crea un objeto llamado Player"]
+    assert first_shown(["--strings", str(strings_dir), "--language", "default"])[0] == ["Create an object named Player"]
+    assert first_shown(["--language", "es"])[0] == ["Create an object named Player"]  # no table next to the tutorial: own text
+    probe = Session(text, JasperAdapter(FakeJasper()))
+    assert pick_strings("es-MX", tables, probe.choose_locale) == tables["es"] and pick_strings("de", tables, probe.choose_locale) is None
+    assert probe.choose_locale("pt", ["en", "pt-BR"], "en") == "pt-BR"
+    probe.close()
+    try:
+        Session(text, JasperAdapter(FakeJasper()), level="expert")
+        raise SystemExit("an unknown level must be refused")
+    except ValueError:
+        pass
     print("ok")
 
 

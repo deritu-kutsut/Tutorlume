@@ -173,7 +173,7 @@ static void profileTests() {
     CHECK(run(Level::Intermediate, true).first == "welcome,shortcut,");
     CHECK(run(Level::Beginner, true).second && !run(Level::Beginner, false).second);
 
-    // Skipped steps are recorded, and the profile survives save and restore.
+    // Skipped steps are recorded and survive save and restore.
     SimEditor sim;
     Runtime rt(*t, sim);
     rt.setProfile({Level::Advanced, false});
@@ -183,6 +183,7 @@ static void profileTests() {
     CHECK(rt.stepState("tour-hierarchy") == StepState::Skipped && rt.currentStepId() == "shortcut");
     const json::Value saved = rt.save();
     Runtime again(*t, sim);
+    again.setProfile({Level::Advanced, false}); // the profile is a host preference: it is not part of the saved progress
     CHECK(again.restore(saved) && again.profile().level == Level::Advanced && !again.profile().showHints);
     CHECK(again.currentStepId() == "shortcut");
 

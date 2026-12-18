@@ -334,10 +334,6 @@ json::Value Runtime::save() const {
     v.set("tutorialId", tutorial_.id);
     v.set("tutorialVersion", tutorial_.version);
     v.set("session", toString(session_));
-    json::Value profile = json::Value::object();
-    profile.set("level", toString(profile_.level));
-    profile.set("showHints", profile_.showHints);
-    v.set("profile", profile);
     v.set("currentStep", currentStepId());
     json::Value steps = json::Value::object();
     for (size_t i = 0; i < tutorial_.steps.size(); ++i) steps.set(tutorial_.steps[i].id, toString(states_[i]));
@@ -361,12 +357,6 @@ bool Runtime::restore(const json::Value& state) {
         if (value == "completed") loaded[i] = StepState::Completed;
         else if (value == "skipped") loaded[i] = StepState::Skipped;
         else if (value == "waiting_for_detection") loaded[i] = StepState::WaitingForDetection;
-    }
-    if (const json::Value* profile = state.find("profile")) {
-        if (profile->isObject()) {
-            if (auto level = parseLevel(profile->getString("level"))) profile_.level = *level;
-            if (const json::Value* h = profile->find("showHints")) profile_.showHints = h->asBool(true);
-        }
     }
     const std::string session = state.getString("session");
     const int current = tutorial_.indexOf(state.getString("currentStep"));

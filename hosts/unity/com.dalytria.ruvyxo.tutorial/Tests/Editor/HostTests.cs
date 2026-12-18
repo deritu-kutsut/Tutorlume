@@ -23,7 +23,11 @@ namespace Ruvyxo.Tutorials.Tests
         {
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             TutorialController.ConfirmDialog = _ => true;
+            foreach (var key in PrefKeys) EditorPrefs.DeleteKey(key);
+            EditorPrefs.SetString("Ruvyxo.Tutorial.Language", "default"); // deterministic, whatever the machine language is
         }
+
+        static readonly string[] PrefKeys = { "Ruvyxo.Tutorial.Language", "Ruvyxo.Tutorial.Level", "Ruvyxo.Tutorial.Hints" };
 
         [TearDown]
         public void TearDown()
@@ -31,6 +35,7 @@ namespace Ruvyxo.Tutorials.Tests
             _session?.Dispose();
             TutorialController.Stop();
             EditorPrefs.DeleteKey("Ruvyxo.Tutorial.State.first-object");
+            foreach (var key in PrefKeys) EditorPrefs.DeleteKey(key);
         }
 
         TutorialSession Start(string json)
@@ -174,6 +179,63 @@ namespace Ruvyxo.Tutorials.Tests
             Assert.AreEqual("Select Player", TutorialController.Current.Title);
             Assert.IsFalse(TutorialController.Load("{\"nope\":1}"));
             Assert.IsNotEmpty(TutorialController.LoadError);
+        }
+
+        [Test]
+        public void StringTablesAreFoundAndLocalizeTheController()
+        {
+            var tables = TutorialController.FindStringTables("first-object");
+            Assert.IsTrue(tables.ContainsKey("es"), "the Spanish table ships with the package");
+
+            TutorialController.Language = "es";
+            Assert.IsTrue(TutorialController.Load(ExampleJson()));
+            Assert.AreEqual("Crea un objeto llamado Player", TutorialController.Current.Title);
+            StringAssert.Contains("jerarquía", TutorialController.Current.Description);
+            Assert.AreEqual("Crea tu primer objeto y añade un componente", TutorialController.TutorialTitle);
+
+            TutorialController.DoIt(); TutorialController.DoIt();
+            Assert.AreEqual("Añade un Rigidbody", TutorialController.Current.Title);
+            StringAssert.Contains("Consejo", TutorialController.Current.Hint);
+
+            // Switching language keeps the progress.
+            TutorialController.Language = "default";
+            Assert.AreEqual("Add a Rigidbody", TutorialController.Current.Title);
+            StringAssert.Contains("Tip", TutorialController.Current.Hint);
+            Assert.AreEqual(3, TutorialController.Current.Index);
+        }
+
+        [Test]
+        public void HintsAndLevelAreAppliedAndRemembered()
+        {
+            TutorialController.Load(ExampleJson());
+            var player = new GameObject("Player");
+            Selection.activeGameObject = player;
+            TutorialController.Pump();
+            Assert.AreEqual("Add a Rigidbody", TutorialController.Current.Title);
+            Assert.IsNotEmpty(TutorialController.Current.Hint);
+
+            TutorialController.Hints = false;
+            Assert.AreEqual("Add a Rigidbody", TutorialController.Current.Title);
+            Assert.IsEmpty(TutorialController.Current.Hint, "hints can be turned off");
+            Assert.AreEqual(0, EditorPrefs.GetInt("Ruvyxo.Tutorial.Hints", 1));
+
+            TutorialController.Level = "expert"; // ignored
+            Assert.AreEqual("beginner", TutorialController.Level);
+            TutorialController.Level = "advanced";
+            Assert.AreEqual("advanced", EditorPrefs.GetString("Ruvyxo.Tutorial.Level"));
+        }
+
+        [Test]
+        public void LocaleNegotiationAndProfileGoThroughTheNativeCore()
+        {
+            var have = new List<string> { "en", "es", "pt-BR" };
+            Assert.AreEqual("es", TutorialSession.ChooseLocale("es-MX", have, "en"));
+            Assert.AreEqual("pt-BR", TutorialSession.ChooseLocale("pt", have, "en"));
+            Assert.AreEqual("en", TutorialSession.ChooseLocale("de", have, "en"));
+            var s = Start(ExampleJson());
+            Assert.IsTrue(s.SetProfile("advanced", false));
+            Assert.IsFalse(s.SetProfile("expert", true));
+            Assert.IsFalse(s.Localize("{\"schemaVersion\":\"1.0\",\"kind\":\"strings\",\"tutorialId\":\"other\",\"locale\":\"es\"}"));
         }
     }
 }

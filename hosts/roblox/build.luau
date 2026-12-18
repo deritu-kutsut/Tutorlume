@@ -30,6 +30,16 @@ for _, file in fs.readDir("hosts/roblox/tutorials") do
 	value.Parent = folder
 end
 
+local strings = Instance.new("Folder")
+strings.Name = "Strings"
+strings.Parent = plugin
+for _, file in fs.readDir("hosts/roblox/strings") do
+	local value = Instance.new("StringValue")
+	value.Name = string.gsub(file, "%.strings%.json$", "")
+	value.Value = fs.readFile("hosts/roblox/strings/" .. file)
+	value.Parent = strings
+end
+
 fs.writeDir("dist")
 fs.writeFile("dist/RuvyxoTutorial.rbxmx", roblox.serializeModel({ plugin }, true))
 print("built dist/RuvyxoTutorial.rbxmx")

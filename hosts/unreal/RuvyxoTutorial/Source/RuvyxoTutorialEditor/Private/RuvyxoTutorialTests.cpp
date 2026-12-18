@@ -79,4 +79,44 @@ bool FRuvyxoFirstActorTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRuvyxoLocalizationTest, "Ruvyxo.Tutorial.Localization", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FRuvyxoLocalizationTest::RunTest(const FString&)
+{
+	const TSharedPtr<IPlugin> Plugin = IPluginManager::Get().FindPlugin(TEXT("RuvyxoTutorial"));
+	if (!TestNotNull(TEXT("plugin"), Plugin.Get()))
+	{
+		return false;
+	}
+	FString Json, Table;
+	const FString Dir = FPaths::Combine(Plugin->GetBaseDir(), TEXT("Content/Tutorials"));
+	if (!TestTrue(TEXT("files"), FFileHelper::LoadFileToString(Json, *FPaths::Combine(Dir, TEXT("first-actor.tutorial.json"))) && FFileHelper::LoadFileToString(Table, *FPaths::Combine(Dir, TEXT("first-actor.es.strings.json")))))
+	{
+		return false;
+	}
+	FString Error;
+	TSharedPtr<FRuvyxoSession> Session = FRuvyxoSession::Create(Json, Error);
+	if (!TestTrue(TEXT("session created"), Session.IsValid()))
+	{
+		return false;
+	}
+	TestTrue(TEXT("profile accepted"), Session->SetProfile(TEXT("advanced"), false));
+	TestFalse(TEXT("unknown level refused"), Session->SetProfile(TEXT("expert"), true));
+	TestTrue(TEXT("table applied"), Session->Localize(Table));
+	TestFalse(TEXT("table of another tutorial refused"), Session->Localize(TEXT("{\"schemaVersion\":\"1.0\",\"kind\":\"strings\",\"tutorialId\":\"nope\",\"locale\":\"es\"}")));
+	Session->Start();
+	bool bLocalized = false;
+	for (const TSharedPtr<FJsonObject>& Command : Session->Tick())
+	{
+		FString Kind, Text;
+		Command->TryGetStringField(TEXT("kind"), Kind);
+		Command->TryGetStringField(TEXT("text"), Text);
+		bLocalized = bLocalized || (Kind == TEXT("step_shown") && Text == TEXT("Crea un actor llamado Player"));
+	}
+	TestTrue(TEXT("first step is shown in Spanish"), bLocalized);
+	TestEqual(TEXT("es-MX -> es"), FRuvyxoSession::ChooseLocale(TEXT("es-MX"), {TEXT("en"), TEXT("es")}, TEXT("en")), FString(TEXT("es")));
+	TestEqual(TEXT("fallback"), FRuvyxoSession::ChooseLocale(TEXT("de"), {TEXT("en"), TEXT("es")}, TEXT("en")), FString(TEXT("en")));
+	return true;
+}
+
 #endif

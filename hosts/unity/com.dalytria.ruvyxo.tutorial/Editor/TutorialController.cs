@@ -2,6 +2,7 @@
 // and saves progress. One tutorial runs at a time.
 using System;
 using System.Collections.Generic;
+using System.IO;
 using UnityEditor;
 using UnityEngine;
 
@@ -17,6 +18,13 @@ namespace Ruvyxo.Tutorials.Editor
 
         const double PollSeconds = 0.25;
         const string PrefsPrefix = "Ruvyxo.Tutorial.State.";
+        const string LanguageKey = "Ruvyxo.Tutorial.Language"; // "auto", "default" (the tutorial's own text) or a locale code
+        const string LevelKey = "Ruvyxo.Tutorial.Level";
+        const string HintsKey = "Ruvyxo.Tutorial.Hints";
+        public static readonly string[] Levels = { "beginner", "intermediate", "advanced" };
+
+        static string _json;
+        static Dictionary<string, string> _tables = new Dictionary<string, string>();
 
         static TutorialSession _session;
         static Dictionary<string, Dictionary<string, object>> _steps = new Dictionary<string, Dictionary<string, object>>();
@@ -32,6 +40,70 @@ namespace Ruvyxo.Tutorials.Editor
         public static TutorialSession Session => _session;
         public static event Action Changed;
 
+        // ---- learner preferences (stored per user, applied to the open tutorial keeping its progress) ----
+
+        public static string Language
+        {
+            get => EditorPrefs.GetString(LanguageKey, "auto");
+            set { EditorPrefs.SetString(LanguageKey, value); Reload(); }
+        }
+
+        public static string Level
+        {
+            get { string v = EditorPrefs.GetString(LevelKey, "beginner"); return Array.IndexOf(Levels, v) >= 0 ? v : "beginner"; }
+            set { if (Array.IndexOf(Levels, value) < 0) return; EditorPrefs.SetString(LevelKey, value); Reload(); }
+        }
+
+        public static bool Hints
+        {
+            get => EditorPrefs.GetInt(HintsKey, 1) != 0;
+            set { EditorPrefs.SetInt(HintsKey, value ? 1 : 0); Reload(); }
+        }
+
+        // Locale -> string table JSON for a tutorial id, found among the *.strings.json files of the project and packages.
+        public static Dictionary<string, string> FindStringTables(string tutorialId)
+        {
+            var found = new Dictionary<string, string>();
+            foreach (var guid in AssetDatabase.FindAssets("t:TextAsset"))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                if (!path.EndsWith(".strings.json", StringComparison.OrdinalIgnoreCase)) continue;
+                try
+                {
+                    string text = File.ReadAllText(path);
+                    if (!(MiniJson.Parse(text) is Dictionary<string, object> doc)) continue;
+                    if ((doc.TryGetValue("tutorialId", out var id) ? id as string : null) != tutorialId) continue;
+                    if (doc.TryGetValue("locale", out var locale) && locale is string code && code.Length > 0) found[code] = text;
+                }
+                catch (Exception) { /* an unreadable table is ignored; the others still work */ }
+            }
+            return found;
+        }
+
+        public static string TutorialIdOf(string tutorialJson)
+        {
+            try { return MiniJson.Parse(tutorialJson) is Dictionary<string, object> doc && doc.TryGetValue("id", out var v) ? v as string ?? "" : ""; }
+            catch (FormatException) { return ""; }
+        }
+
+        // The locale whose table applies for the current Language preference, or null for the tutorial's own text.
+        public static string EffectiveLocale(IDictionary<string, string> tables)
+        {
+            string language = Language;
+            if (language == "default") return null;
+            if (language != "auto") return tables.ContainsKey(language) ? language : null;
+            string chosen = TutorialSession.ChooseLocale(System.Globalization.CultureInfo.CurrentUICulture.Name, new List<string>(tables.Keys), "");
+            return chosen.Length > 0 ? chosen : null;
+        }
+
+        static void Reload()
+        {
+            if (_session == null || _json == null || Completed) { Changed?.Invoke(); return; }
+            Pump();
+            if (_session != null) EditorPrefs.SetString(PrefsPrefix + _session.TutorialId, _session.Save()); // keep progress
+            Load(_json);
+        }
+
         // Asks before an automatic action that changes the project; replaced in tests.
         public static Func<string, bool> ConfirmDialog = action => EditorUtility.DisplayDialog("Ruvyxo Tutorial",
             "Run '" + action + "' for you? It changes your project (you can undo it with Ctrl+Z).", "Run it", "Cancel");
@@ -42,6 +114,11 @@ namespace Ruvyxo.Tutorials.Editor
             _loadError = null;
             _session = TutorialSession.Create(tutorialJson, new UnityEditorAdapter(), out var error);
             if (_session == null) { _loadError = error; Changed?.Invoke(); return false; }
+            _json = tutorialJson;
+            _tables = FindStringTables(_session.TutorialId);
+            _session.SetProfile(Level, Hints);
+            string locale = EffectiveLocale(_tables);
+            if (locale != null) _session.Localize(_tables[locale]);
             var doc = (Dictionary<string, object>)MiniJson.Parse(tutorialJson);
             TutorialTitle = doc.TryGetValue("title", out var t) ? t as string ?? "" : "";
             _steps.Clear();
@@ -49,6 +126,15 @@ namespace Ruvyxo.Tutorials.Editor
             {
                 var step = (Dictionary<string, object>)s;
                 _steps[(string)step["id"]] = step;
+            }
+            if (locale != null && MiniJson.Parse(_tables[locale]) is Dictionary<string, object> table)
+            {
+                // The core localizes titles, hints and its own messages; step descriptions are shown by this host, so overlay them too.
+                if (table.TryGetValue("title", out var tt) && tt is string localizedTitle) TutorialTitle = localizedTitle;
+                if (table.TryGetValue("steps", out var st) && st is Dictionary<string, object> stepTexts)
+                    foreach (var pair in stepTexts)
+                        if (_steps.TryGetValue(pair.Key, out var target) && pair.Value is Dictionary<string, object> texts && texts.TryGetValue("description", out var desc))
+                            target["description"] = desc;
             }
             Completed = Failed = false;
             Current = new StepInfo();
@@ -115,9 +201,9 @@ namespace Ruvyxo.Tutorials.Editor
                         if (_steps.TryGetValue(c.Step, out var step))
                         {
                             Current.Description = step.TryGetValue("description", out var d) ? d as string ?? "" : "";
-                            Current.Hint = step.TryGetValue("hint", out var h) ? h as string ?? "" : "";
                         }
                         break;
+                    case "hint": Current.Hint = c.Text; break;
                     case "highlight": HighlightService.Highlight(c.Element, false); break;
                     case "notice": Current.Notice = c.Text; break;
                     case "tutorial_completed": Completed = true; break;

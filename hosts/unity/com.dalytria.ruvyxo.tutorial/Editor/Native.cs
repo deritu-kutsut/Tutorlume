@@ -36,6 +36,10 @@ namespace Ruvyxo.Tutorials.Editor
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] internal static extern int rte_restore(IntPtr runtime, byte[] stateJson);
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] internal static extern IntPtr rte_snapshot(IntPtr runtime);
 
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] internal static extern int rte_localize(IntPtr runtime, byte[] stringsJson);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] internal static extern int rte_set_profile(IntPtr runtime, byte[] profileJson);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] internal static extern IntPtr rte_choose_locale(IntPtr runtime, byte[] requested, byte[] availableJson, byte[] fallback);
+
         internal static byte[] Utf8(string s) => Encoding.UTF8.GetBytes((s ?? "") + "\0");
         internal static string Str(IntPtr p) => p == IntPtr.Zero ? "" : Marshal.PtrToStringUTF8(p);
     }

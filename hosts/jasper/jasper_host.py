@@ -192,7 +192,8 @@ class Session:
 
     OUTCOMES = {0: "executed", 1: "needs_confirmation", 2: "denied", 3: "failed", 4: "unsupported"}
 
-    def __init__(self, tutorial_json: str, adapter: Any, library: Optional[str] = None):
+    def __init__(self, tutorial_json: str, adapter: Any, library: Optional[str] = None,
+                 level: str = "beginner", hints: bool = True, strings: Optional[str] = None):
         lib = ctypes.CDLL(library or find_library())
         lib.rte_create.restype = ctypes.c_void_p
         lib.rte_create.argtypes = [ctypes.c_char_p, ctypes.POINTER(RteHost)]
@@ -208,6 +209,10 @@ class Session:
         lib.rte_skip.argtypes = [ctypes.c_void_p]
         lib.rte_destroy.argtypes = [ctypes.c_void_p]
         lib.rte_restore.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
+        lib.rte_localize.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
+        lib.rte_set_profile.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
+        lib.rte_choose_locale.restype = ctypes.c_char_p
+        lib.rte_choose_locale.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_char_p]
         self._lib, self._adapter = lib, adapter
         self._answer = ctypes.create_string_buffer(1)  # kept alive: the core reads it after the callback returns
 
@@ -220,8 +225,18 @@ class Session:
         self._rt = lib.rte_create(tutorial_json.encode(), ctypes.byref(host))
         if not self._rt:
             raise ValueError("invalid tutorial: " + lib.rte_last_error(None).decode())
+        # Learner preferences are applied before the tutorial starts (or resumes).
+        if not self.set_profile(level, hints):
+            raise ValueError(f"unknown level '{level}' (use beginner, intermediate or advanced)")
+        self.localized = bool(strings) and self.localize(strings)
 
     version = property(lambda self: self._lib.rte_version().decode())
+
+    def localize(self, strings_json: str) -> bool: return bool(self._lib.rte_localize(self._rt, strings_json.encode()))
+    def set_profile(self, level: str, hints: bool = True) -> bool:
+        return bool(self._lib.rte_set_profile(self._rt, json.dumps({"level": level, "showHints": hints}).encode()))
+    def choose_locale(self, requested: str, available: list[str], fallback: str = "") -> str:
+        return self._lib.rte_choose_locale(self._rt, requested.encode(), json.dumps(available).encode(), fallback.encode()).decode()
 
     def start(self) -> bool: return bool(self._lib.rte_start(self._rt))
     def tick(self) -> list[dict]: return json.loads(self._lib.rte_tick(self._rt))
@@ -239,6 +254,69 @@ class Session:
         if self._rt:
             self._lib.rte_destroy(self._rt)
             self._rt = None
+
+
+# ---- language and learner level ---------------------------------------------------------------------
+
+def system_locale() -> str:
+    """The user's language (for example 'es-MX'), or '' when it cannot be told."""
+    if sys.platform == "win32":
+        buffer = ctypes.create_unicode_buffer(85)
+        if ctypes.windll.kernel32.GetUserDefaultLocaleName(buffer, 85):
+            return buffer.value
+        return ""
+    for key in ("LC_ALL", "LC_MESSAGES", "LANG"):
+        value = os.environ.get(key, "")
+        if value and value not in ("C", "POSIX"):
+            return value.split(".")[0].replace("_", "-")
+    return ""
+
+
+def find_string_tables(tutorial_json: str, folders: list[Path]) -> dict[str, str]:
+    """Locale -> string table JSON for this tutorial, from every *.strings.json in `folders`."""
+    tutorial_id = json.loads(tutorial_json).get("id", "")
+    found: dict[str, str] = {}
+    for folder in folders:
+        for path in sorted(folder.glob("*.strings.json")):
+            try:
+                text = path.read_text(encoding="utf-8")
+                table = json.loads(text)
+            except (OSError, ValueError):
+                continue
+            if table.get("kind") == "strings" and table.get("tutorialId") == tutorial_id and table.get("locale"):
+                found[table["locale"]] = text
+    return found
+
+
+def pick_strings(language: str, tables: dict[str, str], choose: Callable[[str, list[str]], str]) -> Optional[str]:
+    """The table for `language` ('auto', 'default' for the tutorial's own text, or a locale code), or None."""
+    if language == "default" or not tables:
+        return None
+    if language == "auto":
+        language = system_locale()
+    locale_code = choose(language, sorted(tables)) if language else ""
+    return tables.get(locale_code)
+
+
+def add_preference_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--language", default="auto", help="'auto' (the system language), 'default' (the tutorial's own text) or a locale such as 'es'")
+    parser.add_argument("--level", default="beginner", choices=["beginner", "intermediate", "advanced"], help="learner level")
+    parser.add_argument("--no-hints", action="store_true", help="do not show hints")
+    parser.add_argument("--strings", action="append", default=[], metavar="DIR", help="folder with *.strings.json tables (the tutorial's folder is always searched)")
+
+
+def open_session(tutorial: Path, adapter: Any, options: argparse.Namespace) -> Session:
+    """Creates the session with the language, level and hints the user chose on the command line."""
+    text = tutorial.read_text(encoding="utf-8")
+    tables = find_string_tables(text, [tutorial.parent, *map(Path, options.strings)])
+    probe = Session(text, adapter)  # only used to ask the core which locale fits
+    try:
+        strings = pick_strings(options.language, tables, lambda wanted, available: probe.choose_locale(wanted, available))
+    finally:
+        probe.close()
+    if options.language not in ("auto", "default") and strings is None:
+        print(f"No '{options.language}' translation found for this tutorial; showing its own text.")
+    return Session(text, adapter, level=options.level, hints=not options.no_hints, strings=strings)
 
 
 # ---- terminal host --------------------------------------------------------------------------------
@@ -275,12 +353,13 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--editor", default="jasperengine-editor", help="path of the jasperengine-editor executable")
     parser.add_argument("--port", type=int, help="MCP port of the running editor")
     parser.add_argument("--project", help="project directory (the CLI finds or starts an editor)")
+    add_preference_arguments(parser)
     options = parser.parse_args(argv)
     if not options.port and not options.project:
         parser.error("pass --port or --project")
     connect = ["--port", str(options.port)] if options.port else ["--project", options.project]
     adapter = JasperAdapter(McpClient([options.editor], connect))
-    session = Session(Path(options.tutorial).read_text(encoding="utf-8"), adapter)
+    session = open_session(Path(options.tutorial), adapter, options)
     try:
         run_terminal(session, lambda q: input(q + " [y/N] ").strip().lower() == "y")
     finally:
