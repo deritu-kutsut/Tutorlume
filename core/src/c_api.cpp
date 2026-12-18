@@ -58,7 +58,8 @@ public:
         req.set("op", "has_component");
         req.set("handle", handle);
         req.set("component", component);
-        const json::Value* r = ask(req).find("result");
+        const json::Value answer = ask(req); // find() points into it
+        const json::Value* r = answer.find("result");
         return r && r->asBool();
     }
 
