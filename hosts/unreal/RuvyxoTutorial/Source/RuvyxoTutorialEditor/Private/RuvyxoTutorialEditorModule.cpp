@@ -23,6 +23,7 @@
 #include "Widgets/Input/SComboBox.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SScrollBox.h"
+#include "Widgets/Layout/SWrapBox.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/Text/STextBlock.h"
 
@@ -606,6 +607,11 @@ public:
 						SNew(STextBlock).Text_Lambda([]() { return FText::FromString(FRuvyxoController::Get().LanguageLabel(FRuvyxoController::Get().Language())); })
 					]
 				]
+			]
+			// Translated names do not fit beside the language in a narrow tab, so the level has its own row.
+			+ SVerticalBox::Slot().AutoHeight().Padding(8, 0, 8, 4)
+			[
+				SNew(SHorizontalBox)
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 4, 0)[SNew(STextBlock).Text_Lambda([]() { return FRuvyxoController::Get().T(TEXT("level")); })]
 				+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0, 0, 8, 0)
 				[
@@ -652,12 +658,13 @@ public:
 			]
 			+ SVerticalBox::Slot().AutoHeight().Padding(8)
 			[
-				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 4, 0)[Action(TEXT("showMe"), []() { FRuvyxoController::Get().ShowMe(); })]
-				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 4, 0)[Action(TEXT("doItForMe"), []() { FRuvyxoController::Get().DoIt(); })]
-				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 4, 0)[Action(TEXT("confirmStep"), []() { FRuvyxoController::Get().Confirm(); })]
-				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 4, 0)[Action(TEXT("skip"), []() { FRuvyxoController::Get().Skip(); })]
-				+ SHorizontalBox::Slot().AutoWidth()[Action(TEXT("restart"), []() { FRuvyxoController::Get().Restart(); })]
+				// Wraps onto more rows when translated labels do not fit.
+				SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(4, 4))
+				+ SWrapBox::Slot()[Action(TEXT("showMe"), []() { FRuvyxoController::Get().ShowMe(); })]
+				+ SWrapBox::Slot()[Action(TEXT("doItForMe"), []() { FRuvyxoController::Get().DoIt(); })]
+				+ SWrapBox::Slot()[Action(TEXT("confirmStep"), []() { FRuvyxoController::Get().Confirm(); })]
+				+ SWrapBox::Slot()[Action(TEXT("skip"), []() { FRuvyxoController::Get().Skip(); })]
+				+ SWrapBox::Slot()[Action(TEXT("restart"), []() { FRuvyxoController::Get().Restart(); })]
 			]
 		];
 		(void)Label;

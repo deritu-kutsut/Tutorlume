@@ -64,6 +64,7 @@ namespace Ruvyxo.Tutorials.Editor
 
         void Preferences()
         {
+            // Two rows: translated language and level names do not fit side by side in a narrow window.
             using (new EditorGUILayout.HorizontalScope())
             {
                 var codes = new List<string> { "auto", "default" };
@@ -73,7 +74,10 @@ namespace Ruvyxo.Tutorials.Editor
                 EditorGUILayout.LabelField(UiText.Get("language"), GUILayout.Width(70));
                 int language = EditorGUILayout.Popup(codes.IndexOf(TutorialController.Language), names.ToArray());
                 if (language >= 0 && codes[language] != TutorialController.Language) TutorialController.Language = codes[language];
-                EditorGUILayout.LabelField(UiText.Get("level"), GUILayout.Width(50));
+            }
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                EditorGUILayout.LabelField(UiText.Get("level"), GUILayout.Width(70));
                 int level = EditorGUILayout.Popup(System.Array.IndexOf(TutorialController.Levels, TutorialController.Level), new[] { UiText.Get("beginner"), UiText.Get("intermediate"), UiText.Get("advanced") });
                 if (level >= 0 && TutorialController.Levels[level] != TutorialController.Level) TutorialController.Level = TutorialController.Levels[level];
                 bool hints = GUILayout.Toggle(TutorialController.Hints, UiText.Get("hints"), GUILayout.Width(70));
@@ -150,6 +154,13 @@ namespace Ruvyxo.Tutorials.Editor
                 {
                     if (GUILayout.Button(UiText.Get("showMe"))) TutorialController.ShowMe();
                     if (GUILayout.Button(UiText.Get("doItForMe"))) TutorialController.DoIt();
+                }
+            }
+            // A second row: longer translations do not fit five buttons side by side.
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                using (new EditorGUI.DisabledScope(!TutorialController.Running))
+                {
                     if (GUILayout.Button(UiText.Get("confirmStep"))) TutorialController.Confirm();
                     if (GUILayout.Button(UiText.Get("skip"))) TutorialController.Skip();
                 }

@@ -53,6 +53,7 @@ local function row(parent, order)
 	local layout = Instance.new("UIListLayout")
 	layout.FillDirection = Enum.FillDirection.Horizontal
 	layout.Wraps = true
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Padding = UDim.new(0, 6)
 	layout.Parent = r
 	r.Parent = parent
@@ -126,7 +127,8 @@ function Panel.build(options)
 		local levelOptions = {}
 		for _, level in LEVELS do table.insert(levelOptions, { level, controller:t(level) }) end
 		choice(2, controller:t("level"), levelOptions, controller.level, function(level) controller:setLevel(level) rebuildPrefs() end)
-		choice(3, controller:t("hints"), { { true, "✔" }, { false, "✘" } }, controller.hints, function(on) controller:setHints(on) rebuildPrefs() end)
+		-- One toggle button: the check and cross glyphs do not render in Builder Sans.
+		button(row(prefs, 3), (controller.hints and "● " or "") .. controller:t("hints"), 1, function() controller:setHints(not controller.hints) rebuildPrefs() end)
 		restyle()
 	end
 
@@ -138,6 +140,7 @@ function Panel.build(options)
 	picker.LayoutOrder = 1
 	local pickerLayout = Instance.new("UIListLayout")
 	pickerLayout.Padding = UDim.new(0, 6)
+	pickerLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	pickerLayout.Parent = picker
 	picker.Parent = scroll
 	local heading = label(picker, 0, 16)
