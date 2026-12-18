@@ -21,7 +21,7 @@ lune run hosts/roblox/build && lune run hosts/roblox/check_build   # plugin buil
 ```
 
 ## Not verified / limits
-- Run in Roblox Studio (Windows, Spanish UI, December 2026): the whole `first-part` tutorial, with one step done by hand and
+- Run in Roblox Studio (Windows, English UI, December 2026): the whole `first-part` tutorial, with one step done by hand and
   the rest with "Do it for me", the confirmation question, and Ctrl+Z undoing a change. The Lune test still fakes Selection
   and ChangeHistory. Other themes and languages were not tried in Studio.
 - Plugins cannot open Studio panels, so the highlight is shown as text ("Look at: the Explorer window").

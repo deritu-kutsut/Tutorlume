@@ -34,11 +34,16 @@ end
 local strings = Instance.new("Folder")
 strings.Name = "Strings"
 strings.Parent = plugin
-for _, file in fs.readDir("hosts/roblox/strings") do
-	local value = Instance.new("StringValue")
-	value.Name = string.gsub(file, "%.strings%.json$", "")
-	value.Value = fs.readFile("hosts/roblox/strings/" .. file)
-	value.Parent = strings
+-- No translated tables ship: the folder stays empty unless a translation is dropped in (tutorials live in every editor).
+if fs.isDir("hosts/roblox/strings") then
+	for _, file in fs.readDir("hosts/roblox/strings") do
+		if string.match(file, "%.strings%.json$") then
+			local value = Instance.new("StringValue")
+			value.Name = string.gsub(file, "%.strings%.json$", "")
+			value.Value = fs.readFile("hosts/roblox/strings/" .. file)
+			value.Parent = strings
+		end
+	end
 end
 
 local ui = Instance.new("Folder")

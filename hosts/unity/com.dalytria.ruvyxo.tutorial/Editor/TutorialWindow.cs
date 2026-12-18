@@ -46,7 +46,7 @@ namespace Ruvyxo.Tutorials.Editor
 
         static readonly Dictionary<string, string> LanguageNames = new Dictionary<string, string>
         {
-            ["en"] = "English", ["es"] = "Español", ["pt"] = "Português", ["fr"] = "Français", ["de"] = "Deutsch",
+            ["en"] = "English", ["es"] = "Spanish", ["pt"] = "Português", ["fr"] = "Français", ["de"] = "Deutsch",
             ["it"] = "Italiano", ["ja"] = "日本語", ["ko"] = "한국어", ["ru"] = "Русский", ["zh-CN"] = "简体中文",
         };
 

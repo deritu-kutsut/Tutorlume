@@ -51,6 +51,9 @@ def write_zip(name: str, entries: dict, readme: str = "") -> Path:
     target = OUT / f"{name}.zip"
     entries = dict(entries)
     entries.setdefault("LICENSE", ROOT / "LICENSE")
+    leaked = [a for a in entries if "tests/fixtures" in a or ".es." in a or a.endswith(".es")]
+    if leaked:
+        sys.exit(f"{name}: test fixtures and Spanish tables are never packaged: {', '.join(sorted(leaked))}")
     if readme:
         entries["README.txt"] = readme.replace("\n", "\r\n").encode("utf-8")
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
@@ -70,9 +73,13 @@ def write_zip(name: str, entries: dict, readme: str = "") -> Path:
 def unity() -> Path:
     """A UPM tarball: Package Manager > + > Add package from tarball."""
     target = OUT / f"com.dalytria.ruvyxo.tutorial-{VERSION}.tgz"
+    entries = tree(UNITY, "package")
+    leaked = [a for a in entries if "tests/fixtures" in a or ".es." in a or a.endswith(".es") or (a.endswith(".ui.json") and not a.endswith("/ruvyxo.en.ui.json"))]
+    if leaked:
+        sys.exit(f"unity: test fixtures and non-English tables are never packaged: {', '.join(sorted(leaked))}")
     buffer = io.BytesIO()
     with tarfile.open(fileobj=buffer, mode="w", format=tarfile.GNU_FORMAT) as archive:
-        for arc, source in tree(UNITY, "package").items():
+        for arc, source in entries.items():
             data = source.read_bytes()
             info = tarfile.TarInfo(arc)
             info.size, info.mode = len(data), 0o644

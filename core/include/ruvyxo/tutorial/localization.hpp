@@ -1,7 +1,7 @@
 // Ruvyxo Tutorial Engine - localization: string tables that overlay a tutorial's texts.
 //
 // A string table is a JSON document next to the tutorial:
-//   { "schemaVersion": "1.0", "kind": "strings", "tutorialId": "first-object", "locale": "es-MX",
+//   { "schemaVersion": "1.0", "kind": "strings", "tutorialId": "first-object", "locale": "pt-BR",
 //     "title": "...", "description": "...",
 //     "messages": { "manualFallback": "...", "manualOnly": "...", "actionCancelled": "...", "actionFailed": "...", "endlessLoop": "..." },
 //     "steps": { "<step id>": { "title": "...", "description": "...", "hint": "..." } } }
@@ -20,8 +20,8 @@ namespace ruvyxo::tutorial {
 // Info (once per step): l10n.untranslated_step. Returns false when nothing was applied.
 bool applyStrings(Tutorial& tutorial, const json::Value& strings, Diagnostics& diagnostics);
 
-// Picks the best locale: exact match, then the same language ("es-MX" -> "es"), then any regional variant
-// of the language ("es" -> "es-ES"), then `fallback`. Comparison ignores case and treats '_' as '-'.
+// Picks the best locale: exact match, then the same language ("pt-BR" -> "pt"), then any regional variant
+// of the language ("pt" -> "pt-BR"), then `fallback`. Comparison ignores case and treats '_' as '-'.
 std::string chooseLocale(const std::string& requested, const std::vector<std::string>& available, const std::string& fallback);
 
 } // namespace ruvyxo::tutorial

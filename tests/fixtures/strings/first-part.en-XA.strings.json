@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "1.0",
+  "kind": "strings",
+  "tutorialId": "first-part",
+  "locale": "en-XA",
+  "title": "[XA] Create your first part and add a light",
+  "description": "[XA] Create a part, select it, give it a PointLight and set the brightness. Roblox version of first-object.",
+  "messages": {
+    "manualFallback": "[XA] This editor cannot verify this step automatically. Confirm it when you are done.",
+    "manualOnly": "[XA] This step has to be done by hand.",
+    "actionCancelled": "[XA] Automatic action cancelled.",
+    "actionFailed": "[XA] The automatic action failed:",
+    "endlessLoop": "[XA] The tutorial stopped because it never ends."
+  },
+  "steps": {
+    "create-part": { "title": "[XA] Create a part named Player", "description": "[XA] Insert a Part from the Home tab and rename it Player in the Explorer." },
+    "select-part": { "title": "[XA] Select Player", "description": "[XA] Click Player in the Explorer so the Properties window shows it." },
+    "add-light": { "title": "[XA] Add a PointLight", "description": "[XA] In the Explorer, hover over Player, press + and insert a PointLight." },
+    "set-brightness": { "title": "[XA] Set the brightness to 5", "description": "[XA] In Properties, change the PointLight Brightness to 5." },
+    "finish": { "title": "[XA] Done!", "description": "[XA] Press \"Confirm step\" to finish the tutorial." }
+  }
+}

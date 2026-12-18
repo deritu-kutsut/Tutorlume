@@ -78,7 +78,7 @@ public:
 	FString LanguageLabel(const FString& Code) const
 	{
 		static const TMap<FString, FString> LanguageNames = {
-			{TEXT("en"), TEXT("English")}, {TEXT("es"), TEXT("Español")}, {TEXT("pt"), TEXT("Português")},
+			{TEXT("en"), TEXT("English")}, {TEXT("es"), TEXT("Spanish")}, {TEXT("pt"), TEXT("Português")},
 			{TEXT("fr"), TEXT("Français")}, {TEXT("de"), TEXT("Deutsch")}, {TEXT("it"), TEXT("Italiano")},
 		};
 		if (Code == TEXT("auto")) { return TS(TEXT("languageAuto")); }

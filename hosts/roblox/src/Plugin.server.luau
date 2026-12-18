@@ -41,7 +41,7 @@ local controller = Controller.new({
 	json = { encode = function(t) return HttpService:JSONEncode(t) end, decode = function(s) return HttpService:JSONDecode(s) end },
 })
 
--- String tables are StringValues named "<tutorial id>.<locale>" (e.g. first-part.es) in a "Strings" folder next to the tutorials.
+-- String tables are StringValues named "<tutorial id>.<locale>" (e.g. first-part.fr) in a "Strings" folder next to the tutorials.
 local tutorials = {}
 local function collect(folder, stringsFolder)
 	if not folder then return end

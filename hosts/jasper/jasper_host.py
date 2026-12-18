@@ -326,7 +326,7 @@ class Ui:
         return text
 
     def yes(self, answer: str) -> bool:
-        return answer.strip().lower() in {"y", "yes", "s", "si", "sí"}
+        return answer.strip().lower() in {"y", "yes", "s"}
 
 
 def find_ui_tables(folders: list[Path]) -> dict[str, dict]:
@@ -346,7 +346,7 @@ def find_ui_tables(folders: list[Path]) -> dict[str, dict]:
 # ---- language and learner level ---------------------------------------------------------------------
 
 def system_locale() -> str:
-    """The user's language (for example 'es-MX'), or '' when it cannot be told."""
+    """The user's language (for example 'pt-BR'), or '' when it cannot be told."""
     if sys.platform == "win32":
         buffer = ctypes.create_unicode_buffer(85)
         if ctypes.windll.kernel32.GetUserDefaultLocaleName(buffer, 85):
@@ -386,7 +386,7 @@ def pick_strings(language: str, tables: dict[str, str], choose: Callable[[str, l
 
 
 def add_preference_arguments(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--language", default="auto", help="'auto' (the system language), 'default' (the tutorial's own text) or a locale such as 'es'")
+    parser.add_argument("--language", default="auto", help="'auto' (the system language), 'default' (the tutorial's own text) or a locale such as 'fr'")
     parser.add_argument("--level", default="beginner", choices=["beginner", "intermediate", "advanced"], help="learner level")
     parser.add_argument("--no-hints", action="store_true", help="do not show hints")
     parser.add_argument("--strings", action="append", default=[], metavar="DIR", help="folder with *.strings.json tables (the tutorial's folder is always searched)")

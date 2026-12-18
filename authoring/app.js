@@ -240,7 +240,7 @@
     state.locale = code; renderLocale(); renderAll(); return true;
   }
   $("locale").onchange = (e) => { state.locale = e.target.value; renderLocale(); renderAll(); };
-  $("bLang").onclick = () => { const code = (prompt("Language code (for example es, pt-BR, fr):") || "").trim(); if (code && !addLocale(code)) alert("Not a valid language code."); };
+  $("bLang").onclick = () => { const code = (prompt("Language code (for example fr, pt-BR, de):") || "").trim(); if (code && !addLocale(code)) alert("Not a valid language code."); };
   $("bSaveStrings").onclick = () => {
     const t = state.strings[state.locale]; if (!t) return;
     const blob = new Blob([JSON.stringify(M.cleanStrings(t), null, 2) + "\n"], { type: "application/json" });
@@ -269,7 +269,7 @@
       const a = h("a", { href: URL.createObjectURL(blob), download: `ruvyxo.${ui.locale}.ui.json` }); a.click(); URL.revokeObjectURL(a.href);
     } }, "Save labels");
     dlg.append(h("h2", {}, "Panel labels"), h("div", { class: "row" }, select,
-      h("button", { onclick: () => { const code = (prompt("Language code (for example es, pt-BR, fr):") || "").trim(); if (code && !addUiLocale(code)) alert("Not a valid language code."); } }, "+ Language"),
+      h("button", { onclick: () => { const code = (prompt("Language code (for example fr, pt-BR, de):") || "").trim(); if (code && !addUiLocale(code)) alert("Not a valid language code."); } }, "+ Language"),
       h("button", { onclick: () => $("file").click() }, "Open…"), save, h("button", { onclick: () => dlg.close() }, "Close")), summary);
     if (!table) { summary.textContent = "Add a language, or open a *.ui.json table."; save.disabled = true; return; }
     const rows = {};

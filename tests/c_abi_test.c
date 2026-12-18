@@ -56,11 +56,11 @@ int main(int argc, char** argv) {
     CHECK(strcmp(rte_version(), "0.1.0") == 0, "version");
     CHECK(rte_set_profile(rt, "{\"level\":\"advanced\",\"showHints\":false}") == 1, "profile accepted");
     CHECK(rte_set_profile(rt, "{\"level\":\"expert\"}") == 0, "unknown level refused");
-    CHECK(rte_localize(rt, "{\"schemaVersion\":\"1.0\",\"kind\":\"strings\",\"tutorialId\":\"first-object\",\"locale\":\"es\",\"steps\":{\"create-object\":{\"title\":\"Crea Player\"}}}") == 1, "strings applied");
-    CHECK(rte_localize(rt, "{\"schemaVersion\":\"1.0\",\"kind\":\"strings\",\"tutorialId\":\"nope\",\"locale\":\"es\"}") == 0, "strings of another tutorial refused");
-    CHECK(strcmp(rte_choose_locale(rt, "es-MX", "[\"en\",\"es\"]", "en"), "es") == 0, "locale negotiation");
+    CHECK(rte_localize(rt, "{\"schemaVersion\":\"1.0\",\"kind\":\"strings\",\"tutorialId\":\"first-object\",\"locale\":\"en-XA\",\"steps\":{\"create-object\":{\"title\":\"[XA] Create Player\"}}}") == 1, "strings applied");
+    CHECK(rte_localize(rt, "{\"schemaVersion\":\"1.0\",\"kind\":\"strings\",\"tutorialId\":\"nope\",\"locale\":\"en-XA\"}") == 0, "strings of another tutorial refused");
+    CHECK(strcmp(rte_choose_locale(rt, "en-XA", "[\"en\",\"en-XA\"]", "en"), "en-XA") == 0, "locale negotiation");
     CHECK(rte_start(rt) == 1, "start");
-    CHECK(strstr(rte_tick(rt), "Crea Player") != NULL, "tick returns the first step, localized");
+    CHECK(strstr(rte_tick(rt), "[XA] Create Player") != NULL, "tick returns the first step, localized");
     rte_restart(rt);
     rte_tick(rt);
     CHECK(rte_show_me(rt) == RTE_EXECUTED, "show me");

@@ -67,34 +67,43 @@ check(adapter:execute({ id = "editor.create_folder", args = { path = "Props/Tree
 
 -- Language, level and hints: preferences persist, apply to the open tutorial and keep its progress.
 do
-	local es = serde.decode("json", fs.readFile("hosts/roblox/strings/first-part.es.strings.json"))
+	-- The test-only pseudo-locale (en-XA) fixture: English marked with a "[XA] " prefix. Its variant is the editor locale.
+	local xa = serde.decode("json", fs.readFile("tests/fixtures/strings/first-part.en-XA.strings.json"))
 	local prefs = {}
 	local pstore = { get = function(k) return prefs[k] end, set = function(k, v) prefs[k] = v end }
 	local ws = Instance.new("Folder")
 	ws.Name = "Workspace"
-	local c = Controller.new({ core = Core, uiText = UiText, adapter = Adapter.new({ root = ws, selection = selection, newInstance = Instance.new }), store = pstore, json = json, systemLocale = "es-MX" })
+	local c = Controller.new({ core = Core, uiText = UiText, adapter = Adapter.new({ root = ws, selection = selection, newInstance = Instance.new }), store = pstore, json = json, systemLocale = "en-XA" })
 	-- Panel labels: English built in, translated from ui tables, and in sync with the shipped catalog.
 	local enDoc = serde.decode("json", fs.readFile("examples/ui/ruvyxo.en.ui.json"))
-	local esDoc = serde.decode("json", fs.readFile("examples/ui/ruvyxo.es.ui.json"))
+	local xaDoc = serde.decode("json", fs.readFile("tests/fixtures/ui/ruvyxo.en-XA.ui.json"))
+	local enFiles = {}
+	for _, file in fs.readDir("examples/ui") do table.insert(enFiles, file) end
+	check(#enFiles == 1 and enFiles[1] == "ruvyxo.en.ui.json", "only the English catalog is shipped")
 	local same = true
 	for key, text in enDoc.strings do same = same and UiText.DEFAULTS[key] == text end
 	for key in UiText.DEFAULTS do same = same and enDoc.strings[key] ~= nil end
 	check(same, "built-in English labels match examples/ui/ruvyxo.en.ui.json")
-	check(UiText.new():get("stepOf", 2, 5) == "Step 2 of 5" and UiText.new(esDoc.strings):get("stepOf", 2, 5) == "Paso 2 de 5", "placeholders are filled")
-	local ui = Controller.new({ core = Core, uiText = UiText, adapter = Adapter.new({ root = ws, selection = selection, newInstance = Instance.new }), store = pstore, json = json, systemLocale = "es-MX", uiTables = { es = esDoc.strings } })
-	check(ui:t("skip") == "Omitir", "auto language translates the panel to the editor language")
+	local allKeys = true
+	for key in UiText.DEFAULTS do allKeys = allKeys and xaDoc.strings[key] ~= nil end
+	for key in xaDoc.strings do allKeys = allKeys and UiText.DEFAULTS[key] ~= nil end
+	check(allKeys, "the en-XA fixture holds every label")
+	check(UiText.new():get("stepOf", 2, 5) == "Step 2 of 5" and UiText.new(xaDoc.strings):get("stepOf", 2, 5) == "[XA] Step 2 of 5", "placeholders are filled")
+	local ui = Controller.new({ core = Core, uiText = UiText, adapter = Adapter.new({ root = ws, selection = selection, newInstance = Instance.new }), store = pstore, json = json, systemLocale = "en-XA", uiTables = { ["en-XA"] = xaDoc.strings } })
+	check(ui:t("skip") == "[XA] Skip", "auto language translates the panel to the editor language")
 	ui.language = "default"
 	check(ui:t("skip") == "Skip", "tutorial's own text keeps the English panel")
-	ui.language = "es"
-	check(ui:t("lookAt", "x") == "Mira: x", "a chosen language translates the panel")
+	ui.language = "en-XA"
+	check(ui:t("lookAt", "x") == "[XA] Look at: x", "a chosen language translates the panel")
 	check(c.language == "auto" and c.level == "beginner" and c.hints == true, "default preferences")
-	check(c:load(doc, { es = es }), "loads with a string table")
-	check(c.view.title == "Crea una pieza llamada Player", "auto language follows the editor locale (es-MX -> es)")
+	check(c:load(doc, { ["en-XA"] = xa }), "loads with a string table")
+	check(c.view.title == "[XA] Create a part named Player", "auto language follows the editor locale (en-XA -> en-XA)")
 	c:setLanguage("default")
 	check(c.view.title == "Create a part named Player" and prefs["ruvyxo.language"] == "default", "default language shows the tutorial text and is saved")
-	c:setLanguage("es")
+	c:setLanguage("en-XA")
 	c:doIt(function() return true end)
-	check(c.runtime:snapshot().step == "select-part", "a step was completed in Spanish")
+	check(c.runtime:snapshot().step == "select-part", "a step was completed in the pseudo-locale")
+	c:setLanguage("en-xa")
 	c:setLanguage("default")
 	check(c.runtime:snapshot().step == "select-part" and c.view.title == "Select Player", "switching language keeps progress")
 	c:setLevel("advanced")

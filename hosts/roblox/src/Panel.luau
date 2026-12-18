@@ -60,7 +60,7 @@ local function row(parent, order)
 	return r
 end
 
-local LANGUAGE_NAMES = { en = "English", es = "Español", pt = "Português", fr = "Français", de = "Deutsch", it = "Italiano", ja = "日本語", ko = "한국어", ru = "Русский", ["zh-CN"] = "简体中文" }
+local LANGUAGE_NAMES = { en = "English", es = "Spanish", pt = "Português", fr = "Français", de = "Deutsch", it = "Italiano", ja = "日本語", ko = "한국어", ru = "Русский", ["zh-CN"] = "简体中文" }
 local LEVELS = { "beginner", "intermediate", "advanced" }
 
 -- options: { widget = DockWidgetPluginGui, controller, tutorials = { {name, load = function() -> doc, strings = { [locale] = string table }} } }

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "1.0",
+  "kind": "strings",
+  "tutorialId": "first-object",
+  "locale": "en-XA",
+  "title": "[XA] Create your first object and add a component",
+  "description": "[XA] Create an object, select it, give it a Rigidbody and set its mass. The same file works in every supported editor.",
+  "messages": {
+    "manualFallback": "[XA] This editor cannot verify this step automatically. Confirm it when you are done.",
+    "manualOnly": "[XA] This step has to be done by hand.",
+    "actionCancelled": "[XA] Automatic action cancelled.",
+    "actionFailed": "[XA] The automatic action failed:",
+    "endlessLoop": "[XA] The tutorial stopped because it never ends."
+  },
+  "steps": {
+    "create-object": { "title": "[XA] Create an object named Player", "description": "[XA] Create a new empty object in the hierarchy and name it Player." },
+    "select-object": { "title": "[XA] Select Player", "description": "[XA] Click Player in the hierarchy so the inspector shows it." },
+    "add-component": { "title": "[XA] Add a Rigidbody", "description": "[XA] Use the Add Component button in the inspector and pick Rigidbody.", "hint": "[XA] Tip: the search box finds components by name." },
+    "set-mass": { "title": "[XA] Set the mass to 2", "description": "[XA] Change Mass on the Rigidbody to 2.", "hint": "[XA] In JasperEngine, Mass appears after Body Type is set to Dynamic." },
+    "finish": { "title": "[XA] Done!", "description": "[XA] Press Confirm to finish the tutorial." }
+  }
+}

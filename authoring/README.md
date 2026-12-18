@@ -9,7 +9,7 @@ Open `index.html` in a browser (or serve the folder: `python -m http.server`).
 - **Inspector**: edit tutorial info, step text, highlight, required capabilities, the goal (nested `all` / `any` / `not`
   conditions), "Show me" and "Do it for me" actions from the action catalog (risk shown), and next-step branches.
 - **Learner levels**: per step, tick the levels it is shown to (none = every level).
-- **Translations**: the Language selector in the header switches between the source text and a translation. "+ Language" adds one (`es`, `pt-BR`...);
+- **Translations**: the Language selector in the header switches between the source text and a translation. "+ Language" adds one (`fr`, `pt-BR`...);
   the inspector then shows each text with its source underneath and an empty field to fill in (empty = the source text shows through), plus the
   runtime messages. The graph shows translated titles, the header shows how many texts are done, and problems from the string table are listed with their `l10n.*` codes.
   "Save strings" writes `<id>.<locale>.strings.json`; "Open…" accepts a tutorial and several string tables at once.

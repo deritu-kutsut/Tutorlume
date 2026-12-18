@@ -88,9 +88,12 @@ bool FRuvyxoLocalizationTest::RunTest(const FString&)
 	{
 		return false;
 	}
+	// The plugin ships no translated table: the test uses the test-only pseudo-locale (en-XA) fixture of the repository,
+	// English marked with a "[XA] " prefix. Plugin base: hosts/unreal/RuvyxoTutorial.
 	FString Json, Table;
 	const FString Dir = FPaths::Combine(Plugin->GetBaseDir(), TEXT("Content/Tutorials"));
-	if (!TestTrue(TEXT("files"), FFileHelper::LoadFileToString(Json, *FPaths::Combine(Dir, TEXT("first-actor.tutorial.json"))) && FFileHelper::LoadFileToString(Table, *FPaths::Combine(Dir, TEXT("first-actor.es.strings.json")))))
+	const FString FixtureDir = FPaths::Combine(Plugin->GetBaseDir(), TEXT("../../../tests/fixtures"));
+	if (!TestTrue(TEXT("files"), FFileHelper::LoadFileToString(Json, *FPaths::Combine(Dir, TEXT("first-actor.tutorial.json"))) && FFileHelper::LoadFileToString(Table, *FPaths::Combine(FixtureDir, TEXT("strings/first-actor.en-XA.strings.json")))))
 	{
 		return false;
 	}
@@ -103,7 +106,7 @@ bool FRuvyxoLocalizationTest::RunTest(const FString&)
 	TestTrue(TEXT("profile accepted"), Session->SetProfile(TEXT("advanced"), false));
 	TestFalse(TEXT("unknown level refused"), Session->SetProfile(TEXT("expert"), true));
 	TestTrue(TEXT("table applied"), Session->Localize(Table));
-	TestFalse(TEXT("table of another tutorial refused"), Session->Localize(TEXT("{\"schemaVersion\":\"1.0\",\"kind\":\"strings\",\"tutorialId\":\"nope\",\"locale\":\"es\"}")));
+	TestFalse(TEXT("table of another tutorial refused"), Session->Localize(TEXT("{\"schemaVersion\":\"1.0\",\"kind\":\"strings\",\"tutorialId\":\"nope\",\"locale\":\"en-XA\"}")));
 	Session->Start();
 	bool bLocalized = false;
 	for (const TSharedPtr<FJsonObject>& Command : Session->Tick())
@@ -111,11 +114,13 @@ bool FRuvyxoLocalizationTest::RunTest(const FString&)
 		FString Kind, Text;
 		Command->TryGetStringField(TEXT("kind"), Kind);
 		Command->TryGetStringField(TEXT("text"), Text);
-		bLocalized = bLocalized || (Kind == TEXT("step_shown") && Text == TEXT("Crea un actor llamado Player"));
+		bLocalized = bLocalized || (Kind == TEXT("step_shown") && Text == TEXT("[XA] Create an actor named Player"));
 	}
-	TestTrue(TEXT("first step is shown in Spanish"), bLocalized);
-	TestEqual(TEXT("es-MX -> es"), FRuvyxoSession::ChooseLocale(TEXT("es-MX"), {TEXT("en"), TEXT("es")}, TEXT("en")), FString(TEXT("es")));
-	TestEqual(TEXT("fallback"), FRuvyxoSession::ChooseLocale(TEXT("de"), {TEXT("en"), TEXT("es")}, TEXT("en")), FString(TEXT("en")));
+	TestTrue(TEXT("first step is shown in the en-XA pseudo-locale"), bLocalized);
+	TestEqual(TEXT("en-XA exact match"), FRuvyxoSession::ChooseLocale(TEXT("en-XA"), {TEXT("en"), TEXT("en-XA")}, TEXT("en")), FString(TEXT("en-XA")));
+	TestEqual(TEXT("en-xa matches en-XA"), FRuvyxoSession::ChooseLocale(TEXT("en-xa"), {TEXT("en"), TEXT("en-XA")}, TEXT("en")), FString(TEXT("en-XA")));
+	TestEqual(TEXT("pt -> pt-BR"), FRuvyxoSession::ChooseLocale(TEXT("pt"), {TEXT("en"), TEXT("pt-BR")}, TEXT("en")), FString(TEXT("pt-BR")));
+	TestEqual(TEXT("fallback"), FRuvyxoSession::ChooseLocale(TEXT("de"), {TEXT("en"), TEXT("en-XA")}, TEXT("en")), FString(TEXT("en")));
 	return true;
 }
 

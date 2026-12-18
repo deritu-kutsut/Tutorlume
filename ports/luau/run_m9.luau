@@ -51,36 +51,37 @@ check(rt:stepTable()["tour-hierarchy"] == "skipped" and rt:currentStepId() == "s
 local again = Core.newRuntime(Core.load(levels), sim)
 again:setProfile({ level = "advanced", showHints = false }) -- the profile is a host preference, not saved progress
 check(again:restore(rt:save()) and again.profile.level == "advanced" and again:currentStepId() == "shortcut", "progress restored under the host profile")
-check(Core.chooseLocale("es-MX", { "en", "es" }, "en") == "es" and Core.chooseLocale("pt", { "pt-BR" }, "en") == "pt-BR" and Core.chooseLocale("de", { "en" }, "en") == "en", "locale negotiation")
+check(Core.chooseLocale("en-XA", { "en", "en-XA" }, "en") == "en-XA" and Core.chooseLocale("en-xa", { "en", "en-XA" }, "en") == "en-XA" and Core.chooseLocale("pt", { "pt-BR" }, "en") == "pt-BR" and Core.chooseLocale("de", { "en" }, "en") == "en", "locale negotiation")
 local _, d = Core.load({ schemaVersion = "1.0", id = "x", title = "X", steps = { { id = "a", title = "A", levels = { "expert" } } } })
 local codes = {}
 for _, item in d.items do codes[item.code] = true end
 check(codes["definition.unknown_level"], "unknown level rejected")
 
 -- Localization.
+-- The test-only pseudo-locale (en-XA) fixture: English marked with a "[XA] " prefix.
 local first = Core.load(readJson("examples/first-object.tutorial.json"))
-local es = readJson("examples/strings/first-object.es.strings.json")
+local xa = readJson("tests/fixtures/strings/first-object.en-XA.strings.json")
 local rt2 = Core.newRuntime(first, Core.newSimEditor({ objects = {} }))
-check(rt2:localize(es), "localize applies")
-check(first.title == "Crea tu primer objeto y añade un componente", "title localized")
-check(first.steps[1].title == "Crea un objeto llamado Player" and first.steps[1].id == "create-object", "step localized, id intact")
-check(first.messages.manualOnly == "Este paso hay que hacerlo a mano.", "messages localized")
+check(rt2:localize(xa), "localize applies")
+check(first.title == "[XA] Create your first object and add a component", "title localized")
+check(first.steps[1].title == "[XA] Create an object named Player" and first.steps[1].id == "create-object", "step localized, id intact")
+check(first.messages.manualOnly == "[XA] This step has to be done by hand.", "messages localized")
 rt2:start()
 local texts = {}
 for _, c in rt2:tick() do if c.kind == "step_shown" then table.insert(texts, c.text) end end
-check(texts[1] == "Crea un objeto llamado Player", "runtime emits localized text")
+check(texts[1] == "[XA] Create an object named Player", "runtime emits localized text")
 -- "Do it for me" on a step without actions answers in the learner's language.
 local byHand = Core.load({ schemaVersion = "1.0", id = "x", title = "X", steps = { { id = "a", title = "A", goal = { type = "manual" } } } })
 local rt3 = Core.newRuntime(byHand, Core.newSimEditor({ objects = {} }))
-rt3:localize({ schemaVersion = "1.0", kind = "strings", tutorialId = "x", locale = "es", messages = { manualOnly = "A mano." } })
+rt3:localize({ schemaVersion = "1.0", kind = "strings", tutorialId = "x", locale = "en-XA", messages = { manualOnly = "[XA] Done by hand." } })
 rt3:start()
 rt3:tick()
 rt3:doItForMe()
 local notice = ""
 for _, c in rt3:tick() do if c.kind == "notice" then notice = c.text end end
-check(notice == "A mano.", "manual-only notice localized")
+check(notice == "[XA] Done by hand.", "manual-only notice localized")
 local other = Core.newRuntime(Core.load(readJson("examples/first-object.tutorial.json")), Core.newSimEditor({ objects = {} }))
-check(not other:localize({ schemaVersion = "1.0", kind = "strings", tutorialId = "other", locale = "es" }), "wrong tutorial refused")
+check(not other:localize({ schemaVersion = "1.0", kind = "strings", tutorialId = "other", locale = "en-XA" }), "wrong tutorial refused")
 
 if failed > 0 then print(failed .. " check(s) failed") process.exit(1) end
 print("luau m9: ok")

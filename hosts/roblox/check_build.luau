@@ -21,6 +21,10 @@ local tutorials = root:FindFirstChild("Tutorials")
 local n = tutorials and #tutorials:GetChildren() or 0
 if n == 0 then bad += 1 print("FAIL no tutorials in the plugin") end
 local strings = root:FindFirstChild("Strings")
-if not strings or #strings:GetChildren() == 0 then bad += 1 print("FAIL no string tables in the plugin") end
-print(string.format("%d scripts compiled, %d tutorial(s), %d problem(s)", count, n, bad))
+if not strings then bad += 1 print("FAIL no Strings folder in the plugin") end
+local tables = strings and #strings:GetChildren() or 0
+for _, item in strings and strings:GetChildren() or {} do
+	if string.match(item.Name, "%.ui$") then bad += 1 print("FAIL ui table in Strings: " .. item.Name) end
+end
+print(string.format("%d scripts compiled, %d tutorial(s), %d string table(s), %d problem(s)", count, n, tables, bad))
 process.exit(if bad == 0 then 0 else 1)

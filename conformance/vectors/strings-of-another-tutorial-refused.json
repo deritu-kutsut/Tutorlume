@@ -9,37 +9,37 @@
     "schemaVersion": "1.0",
     "kind": "strings",
     "tutorialId": "other",
-    "locale": "es",
-    "title": "Crea tu primer objeto y añade un componente",
-    "description": "Crea un objeto, selecciónalo, dale un Rigidbody y ajusta su masa. El mismo archivo funciona en todos los editores compatibles.",
+    "locale": "en-XA",
+    "title": "[XA] Create your first object and add a component",
+    "description": "[XA] Create an object, select it, give it a Rigidbody and set its mass. The same file works in every supported editor.",
     "messages": {
-      "manualFallback": "Este editor no puede verificar este paso automáticamente. Confírmalo cuando termines.",
-      "manualOnly": "Este paso hay que hacerlo a mano.",
-      "actionCancelled": "Acción automática cancelada.",
-      "actionFailed": "Falló la acción automática:",
-      "endlessLoop": "El tutorial se detuvo porque nunca termina."
+      "manualFallback": "[XA] This editor cannot verify this step automatically. Confirm it when you are done.",
+      "manualOnly": "[XA] This step has to be done by hand.",
+      "actionCancelled": "[XA] Automatic action cancelled.",
+      "actionFailed": "[XA] The automatic action failed:",
+      "endlessLoop": "[XA] The tutorial stopped because it never ends."
     },
     "steps": {
       "create-object": {
-        "title": "Crea un objeto llamado Player",
-        "description": "Crea un objeto vacío nuevo en la jerarquía y llámalo Player."
+        "title": "[XA] Create an object named Player",
+        "description": "[XA] Create a new empty object in the hierarchy and name it Player."
       },
       "select-object": {
-        "title": "Selecciona Player",
-        "description": "Haz clic en Player en la jerarquía para que el inspector lo muestre."
+        "title": "[XA] Select Player",
+        "description": "[XA] Click Player in the hierarchy so the inspector shows it."
       },
       "add-component": {
-        "title": "Añade un Rigidbody",
-        "description": "Usa el botón Add Component del inspector y elige Rigidbody.",
-        "hint": "Consejo: el cuadro de búsqueda encuentra componentes por nombre."
+        "title": "[XA] Add a Rigidbody",
+        "description": "[XA] Use the Add Component button in the inspector and pick Rigidbody.",
+        "hint": "[XA] Tip: the search box finds components by name."
       },
       "set-mass": {
-        "title": "Pon la masa en 2",
-        "description": "Cambia Mass en el Rigidbody a 2."
+        "title": "[XA] Set the mass to 2",
+        "description": "[XA] Change Mass on the Rigidbody to 2."
       },
       "finish": {
-        "title": "¡Listo!",
-        "description": "Pulsa Confirmar para terminar el tutorial."
+        "title": "[XA] Done!",
+        "description": "[XA] Press Confirm to finish the tutorial."
       }
     }
   },

@@ -9,10 +9,10 @@
     "schemaVersion": "1.0",
     "kind": "strings",
     "tutorialId": "first-object",
-    "locale": "es",
+    "locale": "en-XA",
     "steps": {
       "select-object": {
-        "title": "Selecciona Player"
+        "title": "[XA] Select Player"
       },
       "ghost": {
         "title": "x"
@@ -33,7 +33,7 @@
     {
       "op": "skip",
       "expect": {
-        "stepText": "Selecciona Player"
+        "stepText": "[XA] Select Player"
       }
     }
   ]

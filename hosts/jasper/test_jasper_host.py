@@ -75,10 +75,11 @@ def main():
     session.close()
 
     # Language and level: the CLI options pick a table, apply the level and silence hints.
+    # The test-only pseudo-locale (en-XA) tables live in tests/fixtures: English marked with a "[XA] " prefix.
     parser = argparse.ArgumentParser()
     add_preference_arguments(parser)
     tutorial = root / "examples" / "first-object.tutorial.json"
-    strings_dir = root / "examples" / "strings"
+    strings_dir = root / "tests" / "fixtures" / "strings"
 
     def first_shown(options):
         s = open_session(tutorial, JasperAdapter(FakeJasper()), parser.parse_args(options))
@@ -88,25 +89,28 @@ def main():
         return [c["text"] for c in commands if c["kind"] == "step_shown"], any(c["kind"] == "hint" for c in commands)
 
     tables = find_string_tables(text, [tutorial.parent, strings_dir])
-    assert sorted(tables) == ["es"], tables
-    assert first_shown(["--strings", str(strings_dir), "--language", "es"])[0] == ["Crea un objeto llamado Player"]
+    assert sorted(tables) == ["en-XA"], tables
+    assert first_shown(["--strings", str(strings_dir), "--language", "en-XA"])[0] == ["[XA] Create an object named Player"]
     assert first_shown(["--strings", str(strings_dir), "--language", "default"])[0] == ["Create an object named Player"]
-    assert first_shown(["--language", "es"])[0] == ["Create an object named Player"]  # no table next to the tutorial: own text
+    assert first_shown(["--language", "en-XA"])[0] == ["Create an object named Player"]  # no table next to the tutorial: own text
     probe = Session(text, JasperAdapter(FakeJasper()))
-    assert pick_strings("es-MX", tables, probe.choose_locale) == tables["es"] and pick_strings("de", tables, probe.choose_locale) is None
+    assert pick_strings("en-XA", tables, probe.choose_locale) == tables["en-XA"] and pick_strings("de", tables, probe.choose_locale) is None
     assert probe.choose_locale("pt", ["en", "pt-BR"], "en") == "pt-BR"
     probe.close()
-    # Terminal labels: built-in English matches the shipped catalog; Spanish comes from examples/ui.
+    # Terminal labels: built-in English matches the shipped catalog; the en-XA labels come from the test fixture.
     ui_dir = root / "examples" / "ui"
+    fixture_ui_dir = root / "tests" / "fixtures" / "ui"
+    assert sorted(p.name for p in ui_dir.glob("*.ui.json")) == ["ruvyxo.en.ui.json"], "only the English catalog is shipped"
     english = json.loads((ui_dir / "ruvyxo.en.ui.json").read_text(encoding="utf-8"))["strings"]
     assert english == UI_DEFAULTS, "UI_DEFAULTS must match examples/ui/ruvyxo.en.ui.json"
-    spanish = find_ui_tables([ui_dir])["es"]
-    assert set(spanish) == set(english), set(spanish) ^ set(english)
-    assert Ui().get("terminalStep", 1, 5, "X") == "Step 1/5: X" and Ui(spanish).get("terminalStep", 1, 5, "X") == "Paso 1/5: X"
-    assert Ui(spanish).yes("sí") and Ui().yes("y") and not Ui().yes("")
-    es_session = open_session(tutorial, JasperAdapter(FakeJasper()), parser.parse_args(["--language", "es"]))
-    assert es_session.ui.get("skip") == "Omitir"
-    es_session.close()
+    xa = find_ui_tables([fixture_ui_dir])["en-XA"]
+    assert set(xa) == set(english), set(xa) ^ set(english)
+    assert all(text.startswith("[XA] ") for text in xa.values())
+    assert Ui().get("terminalStep", 1, 5, "X") == "Step 1/5: X" and Ui(xa).get("terminalStep", 1, 5, "X") == "[XA] Step 1/5: X"
+    assert Ui().yes("s") and Ui().yes("y") and not Ui().yes("")
+    xa_session = open_session(tutorial, JasperAdapter(FakeJasper()), parser.parse_args(["--strings", str(fixture_ui_dir), "--language", "en-XA"]))
+    assert xa_session.ui.get("skip") == "[XA] Skip"
+    xa_session.close()
     default_session = open_session(tutorial, JasperAdapter(FakeJasper()), parser.parse_args(["--language", "default"]))
     assert default_session.ui.get("skip") == "Skip"
     default_session.close()

@@ -181,27 +181,70 @@ namespace Ruvyxo.Tutorials.Tests
             Assert.IsNotEmpty(TutorialController.LoadError);
         }
 
+        // The pseudo-locale (en-XA) table is a test-only fixture outside the package: English marked with a "[XA] " prefix.
+        static string FixtureDir()
+        {
+            var info = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(TutorialSession).Assembly);
+            return Path.GetFullPath(Path.Combine(info.resolvedPath, "..", "..", "..", "tests", "fixtures"));
+        }
+
+        // AssetDatabase only lists files inside Assets: copy a fixture there for the length of the test.
+        static string AddFixtureTable(string fixture, string folder, string name)
+        {
+            Directory.CreateDirectory(folder);
+            string path = Path.Combine(folder, name);
+            File.WriteAllText(path, File.ReadAllText(Path.Combine(FixtureDir(), fixture)));
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+            return path;
+        }
+
+        static void RemoveFixtureTable(string path)
+        {
+            File.Delete(path);
+            if (File.Exists(path + ".meta")) File.Delete(path + ".meta");
+            AssetDatabase.Refresh();
+        }
+
         [Test]
         public void StringTablesAreFoundAndLocalizeTheController()
         {
-            var tables = TutorialController.FindStringTables("first-object");
-            Assert.IsTrue(tables.ContainsKey("es"), "the Spanish table ships with the package");
+            Assert.IsEmpty(TutorialController.FindStringTables("first-object"), "no translated table ships with the package");
+            string fixtureDir = "Assets/RuvyxoTestTables";
+            string table = AddFixtureTable("strings/first-object.en-XA.strings.json", fixtureDir, "first-object.en-XA.strings.json");
+            var uiTable = AddFixtureTable("ui/ruvyxo.en-XA.ui.json", fixtureDir, "ruvyxo.en-XA.ui.json");
+            try
+            {
+                var tables = TutorialController.FindStringTables("first-object");
+                Assert.IsTrue(tables.ContainsKey("en-XA"), "the en-XA test table is found");
 
-            TutorialController.Language = "es";
-            Assert.IsTrue(TutorialController.Load(ExampleJson()));
-            Assert.AreEqual("Crea un objeto llamado Player", TutorialController.Current.Title);
-            StringAssert.Contains("jerarquía", TutorialController.Current.Description);
-            Assert.AreEqual("Crea tu primer objeto y añade un componente", TutorialController.TutorialTitle);
+                TutorialController.Language = "en-XA";
+                Assert.IsTrue(TutorialController.Load(ExampleJson()));
+                Assert.AreEqual("[XA] Create an object named Player", TutorialController.Current.Title);
+                StringAssert.Contains("[XA]", TutorialController.Current.Description);
+                StringAssert.Contains("hierarchy", TutorialController.Current.Description);
+                Assert.AreEqual("[XA] Create your first object and add a component", TutorialController.TutorialTitle);
 
-            TutorialController.DoIt(); TutorialController.DoIt();
-            Assert.AreEqual("Añade un Rigidbody", TutorialController.Current.Title);
-            StringAssert.Contains("Consejo", TutorialController.Current.Hint);
+                TutorialController.DoIt(); TutorialController.DoIt();
+                Assert.AreEqual("[XA] Add a Rigidbody", TutorialController.Current.Title);
+                StringAssert.Contains("[XA]", TutorialController.Current.Hint);
+                StringAssert.Contains("Tip", TutorialController.Current.Hint);
 
-            // Switching language keeps the progress.
-            TutorialController.Language = "default";
-            Assert.AreEqual("Add a Rigidbody", TutorialController.Current.Title);
-            StringAssert.Contains("Tip", TutorialController.Current.Hint);
-            Assert.AreEqual(3, TutorialController.Current.Index);
+                // Switching language keeps the progress.
+                TutorialController.Language = "default";
+                Assert.AreEqual("Add a Rigidbody", TutorialController.Current.Title);
+                StringAssert.Contains("Tip", TutorialController.Current.Hint);
+                Assert.IsFalse(TutorialController.Current.Hint.Contains("[XA]"));
+                Assert.AreEqual(3, TutorialController.Current.Index);
+            }
+            finally
+            {
+                TutorialController.Language = "default";
+                RemoveFixtureTable(table);
+                RemoveFixtureTable(uiTable);
+                UiText.Reload();
+                if (Directory.Exists(fixtureDir) && Directory.GetFileSystemEntries(fixtureDir).Length == 0) Directory.Delete(fixtureDir);
+                AssetDatabase.Refresh();
+            }
         }
 
         [Test]
@@ -228,14 +271,15 @@ namespace Ruvyxo.Tutorials.Tests
         [Test]
         public void LocaleNegotiationAndProfileGoThroughTheNativeCore()
         {
-            var have = new List<string> { "en", "es", "pt-BR" };
-            Assert.AreEqual("es", TutorialSession.ChooseLocale("es-MX", have, "en"));
+            var have = new List<string> { "en", "en-XA", "pt-BR" };
+            Assert.AreEqual("en-XA", TutorialSession.ChooseLocale("en-XA", have, "en"));
+            Assert.AreEqual("en-XA", TutorialSession.ChooseLocale("en-xa", have, "en"));
             Assert.AreEqual("pt-BR", TutorialSession.ChooseLocale("pt", have, "en"));
             Assert.AreEqual("en", TutorialSession.ChooseLocale("de", have, "en"));
             var s = Start(ExampleJson());
             Assert.IsTrue(s.SetProfile("advanced", false));
             Assert.IsFalse(s.SetProfile("expert", true));
-            Assert.IsFalse(s.Localize("{\"schemaVersion\":\"1.0\",\"kind\":\"strings\",\"tutorialId\":\"other\",\"locale\":\"es\"}"));
+            Assert.IsFalse(s.Localize("{\"schemaVersion\":\"1.0\",\"kind\":\"strings\",\"tutorialId\":\"other\",\"locale\":\"en-XA\"}"));
         }
 
         [Test]
@@ -243,19 +287,47 @@ namespace Ruvyxo.Tutorials.Tests
         {
             Assert.AreEqual("Skip", UiText.Get("skip"), "the language is 'default' in these tests: English is built in");
             Assert.AreEqual("Step 2 of 5", UiText.Get("stepOf", 2, 5));
-            TutorialController.Language = "es";
-            Assert.AreEqual("Omitir", UiText.Get("skip"));
-            Assert.AreEqual("Paso 2 de 5", UiText.Get("stepOf", 2, 5));
+            TutorialController.Language = "en-XA";
+            Assert.AreEqual("Skip", UiText.Get("skip"), "no en-XA table in the project: English");
             Assert.AreEqual("unknown.key", UiText.Get("unknown.key"), "a missing key shows the key, never an empty label");
             TutorialController.Language = "de"; // no German table: English
             Assert.AreEqual("Skip", UiText.Get("skip"));
 
-            // Every key of the shipped Spanish table exists in the built-in English labels.
-            var info = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(TutorialSession).Assembly);
-            var es = (Dictionary<string, object>)((Dictionary<string, object>)MiniJson.Parse(
-                File.ReadAllText(Path.Combine(info.resolvedPath, "Editor", "Tutorials", "ruvyxo.es.ui.json"))))["strings"];
-            foreach (var key in es.Keys) Assert.IsTrue(UiText.Defaults.ContainsKey(key), "unknown ui key " + key);
-            Assert.AreEqual(es.Count, UiText.Defaults.Count, "the table translates every label");
+            // The test-only en-XA label table: every key exists in the built-in English labels and is marked "[XA] ".
+            var xa = (Dictionary<string, object>)((Dictionary<string, object>)MiniJson.Parse(
+                File.ReadAllText(Path.Combine(FixtureDir(), "ui", "ruvyxo.en-XA.ui.json"))))["strings"];
+            foreach (var pair in xa)
+            {
+                Assert.IsTrue(UiText.Defaults.ContainsKey(pair.Key), "unknown ui key " + pair.Key);
+                StringAssert.StartsWith("[XA] ", (string)pair.Value);
+            }
+            Assert.AreEqual(xa.Count, UiText.Defaults.Count, "the table translates every label");
+
+            // With the table in the project, the panel labels follow the Language preference and the chosen locale.
+            string fixtureDir = "Assets/RuvyxoTestTables";
+            string uiTable = AddFixtureTable("ui/ruvyxo.en-XA.ui.json", fixtureDir, "ruvyxo.en-XA.ui.json");
+            try
+            {
+                UiText.Reload();
+                TutorialController.Language = "en-XA";
+                Assert.AreEqual("[XA] Skip", UiText.Get("skip"));
+                Assert.AreEqual("[XA] Step 2 of 5", UiText.Get("stepOf", 2, 5));
+                Assert.AreEqual("unknown.key", UiText.Get("unknown.key"));
+                TutorialController.Language = "en-xa"; // locale negotiation ignores case
+                Assert.AreEqual("[XA] Skip", UiText.Get("skip"));
+                TutorialController.Language = "de"; // no German table: English
+                Assert.AreEqual("Skip", UiText.Get("skip"));
+                TutorialController.Language = "default";
+                Assert.AreEqual("Skip", UiText.Get("skip"));
+            }
+            finally
+            {
+                TutorialController.Language = "default";
+                RemoveFixtureTable(uiTable);
+                UiText.Reload();
+                if (Directory.Exists(fixtureDir) && Directory.GetFileSystemEntries(fixtureDir).Length == 0) Directory.Delete(fixtureDir);
+                AssetDatabase.Refresh();
+            }
         }
     }
 }

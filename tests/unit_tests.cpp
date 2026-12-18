@@ -108,10 +108,11 @@ static void localizationTests() {
     std::optional<Tutorial> t;
     load(read("examples/first-object.tutorial.json"), &t);
     Diagnostics d;
-    const json::Value es = parseOrFail(read("examples/strings/first-object.es.strings.json"));
-    CHECK(applyStrings(*t, es, d) && !d.hasErrors() && !d.contains("l10n.untranslated_step"));
-    CHECK(t->title == "Crea tu primer objeto y añade un componente");
-    CHECK(t->steps[0].title == "Crea un objeto llamado Player");
+    // The test-only pseudo-locale (en-XA) fixture: English marked with a "[XA] " prefix.
+    const json::Value xa = parseOrFail(read("tests/fixtures/strings/first-object.en-XA.strings.json"));
+    CHECK(applyStrings(*t, xa, d) && !d.hasErrors() && !d.contains("l10n.untranslated_step"));
+    CHECK(t->title == "[XA] Create your first object and add a component");
+    CHECK(t->steps[0].title == "[XA] Create an object named Player");
     CHECK(t->steps[0].id == "create-object"); // ids never change
 
     // The localized text reaches the host through the runtime, including the runtime's own messages.
@@ -119,29 +120,32 @@ static void localizationTests() {
     Runtime rt(*t, sim);
     rt.start();
     bool shown = false;
-    for (const auto& c : rt.tick()) shown = shown || (c.kind == UiCommand::Kind::StepShown && c.text == "Crea un objeto llamado Player");
+    for (const auto& c : rt.tick()) shown = shown || (c.kind == UiCommand::Kind::StepShown && c.text == "[XA] Create an object named Player");
     CHECK(shown);
-    CHECK(t->messages.manualOnly == "Este paso hay que hacerlo a mano.");
+    CHECK(t->messages.manualOnly == "[XA] This step has to be done by hand.");
+    CHECK(t->messages.manualFallback == "[XA] This editor cannot verify this step automatically. Confirm it when you are done.");
+    CHECK(!d.hasErrors());
 
     // A partial table only replaces what it holds and reports the rest.
     std::optional<Tutorial> t2;
     load(read("examples/first-object.tutorial.json"), &t2);
     Diagnostics d2;
-    const json::Value partial = parseOrFail(R"({"schemaVersion":"1.0","kind":"strings","tutorialId":"first-object","locale":"fr","steps":{"select-object":{"title":"Sélectionnez Player"},"ghost":{"title":"x"}}})");
+    const json::Value partial = parseOrFail(R"({"schemaVersion":"1.0","kind":"strings","tutorialId":"first-object","locale":"fr","steps":{"select-object":{"title":"[test] Select Player"},"ghost":{"title":"x"}}})");
     CHECK(applyStrings(*t2, partial, d2));
-    CHECK(t2->steps[1].title == "Sélectionnez Player" && t2->steps[1].description == "Click Player in the hierarchy so the inspector shows it.");
+    CHECK(t2->steps[1].title == "[test] Select Player" && t2->steps[1].description == "Click Player in the hierarchy so the inspector shows it.");
     CHECK(d2.contains("l10n.unknown_step") && d2.contains("l10n.untranslated_step"));
 
     // Tables for another tutorial or of the wrong kind are refused and change nothing.
     Diagnostics d3;
-    CHECK(!applyStrings(*t2, parseOrFail(R"({"schemaVersion":"1.0","kind":"strings","tutorialId":"other","locale":"es"})"), d3) && d3.contains("l10n.wrong_tutorial"));
+    CHECK(!applyStrings(*t2, parseOrFail(R"({"schemaVersion":"1.0","kind":"strings","tutorialId":"other","locale":"en-XA"})"), d3) && d3.contains("l10n.wrong_tutorial"));
     CHECK(!applyStrings(*t2, parseOrFail(R"({"schemaVersion":"1.0","kind":"tutorial"})"), d3) && d3.contains("l10n.wrong_document"));
     Diagnostics d4;
-    CHECK(applyStrings(*t2, parseOrFail(R"({"schemaVersion":"1.0","kind":"strings","tutorialId":"first-object","locale":"es","title":5})"), d4) && d4.contains("l10n.wrong_type"));
+    CHECK(applyStrings(*t2, parseOrFail(R"({"schemaVersion":"1.0","kind":"strings","tutorialId":"first-object","locale":"en-XA","title":5})"), d4) && d4.contains("l10n.wrong_type"));
 
     // Locale negotiation.
-    const std::vector<std::string> have = {"en", "es", "pt-BR", "fr-CA"};
-    CHECK(chooseLocale("es-MX", have, "en") == "es");
+    const std::vector<std::string> have = {"en", "en-XA", "pt-BR", "fr-CA"};
+    CHECK(chooseLocale("en-xa", have, "en") == "en-XA");
+    CHECK(chooseLocale("en-XA", have, "en") == "en-XA");
     CHECK(chooseLocale("pt_br", have, "en") == "pt-BR");
     CHECK(chooseLocale("pt-PT", have, "en") == "pt-BR");
     CHECK(chooseLocale("fr", have, "en") == "fr-CA");

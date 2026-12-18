@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "1.0",
+  "kind": "strings",
+  "tutorialId": "first-actor",
+  "locale": "en-XA",
+  "title": "[XA] Create your first actor and add a light",
+  "description": "[XA] Create an actor, select it, give it a point light and set the intensity. Unreal version of first-object.",
+  "messages": {
+    "manualFallback": "[XA] This editor cannot verify this step automatically. Confirm it when you are done.",
+    "manualOnly": "[XA] This step has to be done by hand.",
+    "actionCancelled": "[XA] Automatic action cancelled.",
+    "actionFailed": "[XA] The automatic action failed:",
+    "endlessLoop": "[XA] The tutorial stopped because it never ends."
+  },
+  "steps": {
+    "create-actor": { "title": "[XA] Create an actor named Player", "description": "[XA] Add an empty actor to the level and name it Player in the Outliner." },
+    "select-actor": { "title": "[XA] Select Player", "description": "[XA] Click Player in the Outliner so the Details panel shows it." },
+    "add-light": { "title": "[XA] Add a Point Light component", "description": "[XA] Press Add in the Details panel and pick Point Light." },
+    "set-intensity": { "title": "[XA] Set the intensity to 20000", "description": "[XA] Change Intensity on the Point Light component to 20000." },
+    "finish": { "title": "[XA] Done!", "description": "[XA] Press \"Confirm step\" to finish the tutorial." }
+  }
+}

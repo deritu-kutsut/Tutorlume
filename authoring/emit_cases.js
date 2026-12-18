@@ -24,7 +24,7 @@ for (const a of Object.keys(M.CATALOG)) add("doIt " + a, (d) => { d.steps[0].doI
 const strings = [];
 const addStrings = (name, mut) => {
   const doc = base(); doc.id = "t"; doc.steps[0].id = "a"; doc.steps[1].id = "b";
-  const table = M.newStrings(doc, "es"); mut(table, doc);
+  const table = M.newStrings(doc, "en-XA"); mut(table, doc);
   strings.push({ name, doc, table, codes: [...new Set(M.validateStrings(doc, table).map((e) => e.code))].sort() });
 };
 addStrings("empty table", () => {});
