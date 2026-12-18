@@ -422,6 +422,7 @@ def run_terminal(session: Session, ask: Callable[[str], bool], poll: float = 1.0
     session.start()
     print(ui.get("commandsHelp"))
     while True:
+        answered = False
         for cmd in session.tick():
             kind = cmd["kind"]
             if kind == "step_shown":
@@ -430,12 +431,15 @@ def run_terminal(session: Session, ask: Callable[[str], bool], poll: float = 1.0
                 print("  " + cmd["text"])
             elif kind == "confirmation_needed":
                 session.confirm_action(ask(ui.get("terminalConfirm", cmd["text"])))
+                answered = True
             elif kind == "tutorial_completed":
                 print("\n" + ui.get("terminalCompleted"))
                 return
             elif kind == "tutorial_failed":
                 print("\n" + ui.get("terminalStopped", cmd["text"]))
                 return
+        if answered:
+            continue  # show what the answer changed before asking for the next command
         choice = input("> ").strip().lower()
         if choice == "q":
             return

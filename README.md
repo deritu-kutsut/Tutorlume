@@ -43,3 +43,8 @@ From other languages use the C ABI in [ruvyxo_tutorial.h](core/include/ruvyxo/tu
 
 ## License
 MIT. Part of the Ruvyxo family, independent from Ruvyxo Effects.
+
+## Packages
+
+`python tools/package.py` builds one download per editor into `dist/release/` (Unity tarball, Roblox, JasperEngine,
+Mine-imator, authoring tool); add `--unreal <engine folder>` for the precompiled Unreal plugin. It publishes nothing.
