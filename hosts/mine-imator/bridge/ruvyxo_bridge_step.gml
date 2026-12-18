@@ -14,10 +14,11 @@ function ruvyxo_bridge_reply(dir, rid, body)
 function ruvyxo_bridge_find(name)
 {
 	// Returns [count, first match]
-	var count = 0, first = null;
+	var count = 0, first = null, wanted = name;
 	with (obj_timeline)
 	{
-		if (display_name = name)
+		// Inside "with", "name" would be the timeline's own name variable, not the argument.
+		if (display_name = wanted)
 		{
 			if (count = 0)
 				first = id // the instance id

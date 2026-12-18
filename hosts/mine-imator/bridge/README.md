@@ -26,10 +26,16 @@ set `position.x`=5 -> `get_property` returns 5. A second run replayed the first-
 (create Steve -> resolve found -> selection -> get_property) with the core evaluating the goals.
 
 ## Not verified
-- The complete terminal run of `first-timeline.tutorial.json` against the real app was NOT completed: in the last
-  session the built app crashed by itself 15-25 s after launch (access violation) **even with the bridge disabled
-  and no request sent**, so the final runs could not finish. Cause not determined (the machine's display may have been
-  off); earlier runs of the same build survived minutes.
+- The complete terminal run of `first-timeline.tutorial.json` against the real app was NOT completed. Diagnosis of why:
+  the app (this source build, this machine) crashes by itself 15-30 s after launch (access violation in
+  `VarType::SetInt`, called from `app_update_animate`) **when the patch contains the request dispatch code, even with
+  the bridge disabled and even if that code is unreachable**. Without the patch, or with a stub, or with only the helper
+  functions (reply/find/type/property/execute defined but not called, or only the file-reading part), the app ran
+  60-90 s x3 without crashing. Calling `ruvyxo_bridge_find`/`execute`/`reply` from the per-frame hook brings the crash back.
+  It looks like a latent upstream fault (an uninitialised/dangling VarType whose outcome depends on code layout), not a
+  bug in the bridge logic; finding it needs a real debugger on a build with symbols. Linker map + a crash filter
+  (stack scan symbolised against `/MAP`) were enough to locate the faulting function.
+- Because of that, the verified create/select/set/get session above was done on an earlier build of the same code.
 - `setting_place_new` is switched off during create (interactive placing depends on the mouse); that last change
   compiled but was not exercised before the crashes above.
 - Creating a second object in the same session crashed the app once (before the placing fix); not re-tested.
