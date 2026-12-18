@@ -1,0 +1,40 @@
+{
+  "name": "strings-partial-keep-source",
+  "description": "Untranslated steps keep their text; unknown step ids are reported.",
+  "tutorialFile": "../../examples/first-object.tutorial.json",
+  "sim": {
+    "objects": []
+  },
+  "strings": {
+    "schemaVersion": "1.0",
+    "kind": "strings",
+    "tutorialId": "first-object",
+    "locale": "es",
+    "steps": {
+      "select-object": {
+        "title": "Selecciona Player"
+      },
+      "ghost": {
+        "title": "x"
+      }
+    }
+  },
+  "steps": [
+    {
+      "op": "start",
+      "expect": {
+        "stepText": "Create an object named Player",
+        "diagnostics": [
+          "l10n.unknown_step",
+          "l10n.untranslated_step"
+        ]
+      }
+    },
+    {
+      "op": "skip",
+      "expect": {
+        "stepText": "Selecciona Player"
+      }
+    }
+  ]
+}

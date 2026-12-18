@@ -12,4 +12,6 @@ Format:
 Operations: `start, restart, tick, flush, sim.select, sim.create, sim.add_component, sim.set_property, event, step_confirm, show_me, do_it, confirm_action, skip, save_restore`. After every operation the simulated editor's pending events are posted and the runtime ticks, unless `"hold": true` (use `flush` to release).
 `expect` keys: `session, step, stepState, steps, outcome, manualFallback, awaitingConfirmation, diagnostics, commands (in order), focused`.
 
+A vector may set the host preferences `profile` (`level`, `showHints`) and `strings` (a string table), and expect the `stepText` and `hint` shown by an operation.
+
 Run: `rte_conformance conformance/vectors` (also part of `ctest`).

@@ -33,6 +33,8 @@ struct Run {
     std::unique_ptr<Runtime> runtime;
     Tutorial tutorial;
     Policy policy;
+    LearnerProfile profile;
+    std::optional<json::Value> strings;
     std::vector<UiCommand> lastCommands;
     std::string lastOutcome;
     std::vector<std::string> errors;
@@ -66,6 +68,10 @@ void checkExpect(Run& run, const json::Value& expect, const std::string& where) 
     if (const json::Value* codes = expect.find("diagnostics")) {
         for (const auto& c : codes->items()) if (!run.runtime->diagnostics().contains(c.asString())) run.fail(where + ": missing diagnostic " + c.asString());
     }
+    // stepText / hint: the text of the last such command of this operation; "" when none was emitted.
+    auto lastText = [&](UiCommand::Kind kind) { std::string text; for (const UiCommand& c : run.lastCommands) if (c.kind == kind) text = c.text; return text; };
+    sameString("stepText", lastText(UiCommand::Kind::StepShown));
+    sameString("hint", lastText(UiCommand::Kind::Hint));
     if (const json::Value* kinds = expect.find("commands")) {
         // The listed kinds must appear in this order (other commands may sit in between).
         size_t at = 0;
@@ -79,8 +85,11 @@ void checkExpect(Run& run, const json::Value& expect, const std::string& where) 
     }
 }
 
+// Profile and string table are host settings, so they are applied to every new runtime, restored or not.
 void startRuntime(Run& run) {
     run.runtime = std::make_unique<Runtime>(run.tutorial, *run.sim, run.policy);
+    run.runtime->setProfile(run.profile);
+    if (run.strings) run.runtime->localize(*run.strings);
 }
 
 void applyOp(Run& run, const json::Value& op) {
@@ -128,6 +137,13 @@ bool runVector(const fs::path& file, std::vector<std::string>& errors) {
     Run run;
     run.tutorial = *tutorial;
     if (const json::Value* p = doc->find("policy")) run.policy.autoMaxRisk = static_cast<int>(p->find("autoMaxRisk") ? p->find("autoMaxRisk")->asNumber() : 2);
+    if (const json::Value* p = doc->find("profile")) {
+        const std::string level = p->getString("level");
+        if (level == "intermediate") run.profile.level = Level::Intermediate;
+        else if (level == "advanced") run.profile.level = Level::Advanced;
+        if (const json::Value* h = p->find("showHints")) run.profile.showHints = h->asBool();
+    }
+    if (const json::Value* s = doc->find("strings")) run.strings = *s;
     run.sim = std::make_unique<SimEditor>(SimEditor::fromJson(*doc->find("sim")));
     startRuntime(run);
     size_t index = 0;

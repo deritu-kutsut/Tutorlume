@@ -1,0 +1,58 @@
+{
+  "name": "hints-turned-off",
+  "description": "No hint command is emitted when the learner turns hints off.",
+  "tutorial": {
+    "schemaVersion": "1.0",
+    "id": "levels",
+    "version": "1.0.0",
+    "title": "Learner levels",
+    "description": "Shows how steps adapt to the learner: the walkthrough is for beginners, the shortcut for everyone else.",
+    "steps": [
+      {
+        "id": "welcome",
+        "title": "Welcome",
+        "description": "Press Confirm to start.",
+        "hint": "Hints appear for learners who keep them on."
+      },
+      {
+        "id": "tour-hierarchy",
+        "title": "Meet the hierarchy",
+        "description": "The hierarchy lists every object in the scene.",
+        "highlight": "editor.hierarchy",
+        "levels": [
+          "beginner"
+        ]
+      },
+      {
+        "id": "shortcut",
+        "title": "Use the shortcut",
+        "description": "Experienced users can skip the tour and create objects with the keyboard.",
+        "levels": [
+          "intermediate",
+          "advanced"
+        ]
+      },
+      {
+        "id": "done",
+        "title": "Done",
+        "description": "Press Confirm to finish."
+      }
+    ]
+  },
+  "sim": {
+    "objects": []
+  },
+  "profile": {
+    "showHints": false
+  },
+  "steps": [
+    {
+      "op": "start",
+      "expect": {
+        "step": "welcome",
+        "stepText": "Welcome",
+        "hint": ""
+      }
+    }
+  ]
+}

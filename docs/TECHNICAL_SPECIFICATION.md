@@ -18,7 +18,7 @@ Ruvyxo Tutorial Engine (RTE) is a **free, MIT licensed** framework for building 
 | Core runtime (C++20): model, loader, state machine, events, conditions, action dispatcher, persistence | implemented, tested |
 | JSON Schema (`schemas/tutorial.schema.json`) | implemented, kept in sync with the loader by a test |
 | C ABI (`ruvyxo_tutorial.h`) for hosts written in C#, C++, Lua bridges | implemented, tested with a C host |
-| Simulated editor + conformance vectors | implemented (14 vectors) |
+| Simulated editor + conformance vectors | implemented (20 vectors) |
 | Editor adapters (Unity, JasperEngine, Roblox, Unreal, Mine-imator) | **planned**, see `MILESTONES.md` |
 | Authoring tool (node editor + step editor) | **planned** |
 

@@ -28,7 +28,15 @@ for _, file in files do
 	else
 		local sim = Core.newSimEditor(vector.sim)
 		local policy = vector.policy
-		local runtime = Core.newRuntime(tutorial, sim, policy)
+		-- Profile and string table are host settings, applied to every new runtime. A string table rewrites the
+		-- tutorial's texts, so each runtime gets a freshly loaded one.
+		local function newRuntime()
+			local created = Core.newRuntime(Core.load(doc), sim, policy)
+			if vector.profile then created:setProfile(vector.profile) end
+			if vector.strings then created:localize(vector.strings) end
+			return created
+		end
+		local runtime = newRuntime()
 		local commands, outcome = {}, ""
 		local function flush()
 			for _, e in sim.takeEvents() do runtime:post(e) end
@@ -53,7 +61,7 @@ for _, file in files do
 			elseif name == "skip" then runtime:skip()
 			elseif name == "save_restore" then
 				local saved = runtime:save()
-				runtime = Core.newRuntime(tutorial, sim, policy)
+				runtime = newRuntime()
 				if not runtime:restore(saved) then fail("restore failed") end
 			else
 				fail("unknown op " .. tostring(name))
@@ -79,6 +87,13 @@ for _, file in files do
 				for _, code in expect.diagnostics or {} do
 					if not runtime.diag.has(code) then fail(where .. ": missing diagnostic " .. code) end
 				end
+				-- stepText / hint: the text of the last such command of this operation; "" when none was emitted.
+				local stepText, hint = "", ""
+				for _, c in commands do
+					if c.kind == "step_shown" then stepText = c.text elseif c.kind == "hint" then hint = c.text end
+				end
+				same("stepText", stepText)
+				same("hint", hint)
 				if expect.commands then
 					local at = 1
 					for _, c in commands do

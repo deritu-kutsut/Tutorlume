@@ -1,0 +1,57 @@
+{
+  "name": "strings-of-another-tutorial-refused",
+  "description": "A table that names another tutorial changes nothing and is reported.",
+  "tutorialFile": "../../examples/first-object.tutorial.json",
+  "sim": {
+    "objects": []
+  },
+  "strings": {
+    "schemaVersion": "1.0",
+    "kind": "strings",
+    "tutorialId": "other",
+    "locale": "es",
+    "title": "Crea tu primer objeto y añade un componente",
+    "description": "Crea un objeto, selecciónalo, dale un Rigidbody y ajusta su masa. El mismo archivo funciona en todos los editores compatibles.",
+    "messages": {
+      "manualFallback": "Este editor no puede verificar este paso automáticamente. Confírmalo cuando termines.",
+      "manualOnly": "Este paso hay que hacerlo a mano.",
+      "actionCancelled": "Acción automática cancelada.",
+      "actionFailed": "Falló la acción automática:",
+      "endlessLoop": "El tutorial se detuvo porque nunca termina."
+    },
+    "steps": {
+      "create-object": {
+        "title": "Crea un objeto llamado Player",
+        "description": "Crea un objeto vacío nuevo en la jerarquía y llámalo Player."
+      },
+      "select-object": {
+        "title": "Selecciona Player",
+        "description": "Haz clic en Player en la jerarquía para que el inspector lo muestre."
+      },
+      "add-component": {
+        "title": "Añade un Rigidbody",
+        "description": "Usa el botón Add Component del inspector y elige Rigidbody.",
+        "hint": "Consejo: el cuadro de búsqueda encuentra componentes por nombre."
+      },
+      "set-mass": {
+        "title": "Pon la masa en 2",
+        "description": "Cambia Mass en el Rigidbody a 2."
+      },
+      "finish": {
+        "title": "¡Listo!",
+        "description": "Pulsa Confirmar para terminar el tutorial."
+      }
+    }
+  },
+  "steps": [
+    {
+      "op": "start",
+      "expect": {
+        "stepText": "Create an object named Player",
+        "diagnostics": [
+          "l10n.wrong_tutorial"
+        ]
+      }
+    }
+  ]
+}
