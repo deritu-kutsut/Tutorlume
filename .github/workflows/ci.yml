@@ -20,6 +20,37 @@ jobs:
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure
 
+  # Native libraries for the Unity package on the platforms that are not built locally.
+  unity-natives:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x86_64
+            os: ubuntu-22.04 # older glibc, so the library also loads on older distributions
+            library: libruvyxo_tutorial.so
+          - name: macos-universal
+            os: macos-latest
+            library: libruvyxo_tutorial.dylib
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+      - name: Build
+        run: cmake --build build --config Release
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Show architectures and dependencies
+        run: |
+          file build/${{ matrix.library }}
+          if command -v otool >/dev/null; then otool -L build/${{ matrix.library }}; else ldd build/${{ matrix.library }}; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unity-native-${{ matrix.name }}
+          path: build/${{ matrix.library }}
+          if-no-files-found: error
+
   schema:
     runs-on: ubuntu-latest
     steps:
