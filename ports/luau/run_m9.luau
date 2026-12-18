@@ -69,6 +69,16 @@ rt2:start()
 local texts = {}
 for _, c in rt2:tick() do if c.kind == "step_shown" then table.insert(texts, c.text) end end
 check(texts[1] == "Crea un objeto llamado Player", "runtime emits localized text")
+-- "Do it for me" on a step without actions answers in the learner's language.
+local byHand = Core.load({ schemaVersion = "1.0", id = "x", title = "X", steps = { { id = "a", title = "A", goal = { type = "manual" } } } })
+local rt3 = Core.newRuntime(byHand, Core.newSimEditor({ objects = {} }))
+rt3:localize({ schemaVersion = "1.0", kind = "strings", tutorialId = "x", locale = "es", messages = { manualOnly = "A mano." } })
+rt3:start()
+rt3:tick()
+rt3:doItForMe()
+local notice = ""
+for _, c in rt3:tick() do if c.kind == "notice" then notice = c.text end end
+check(notice == "A mano.", "manual-only notice localized")
 local other = Core.newRuntime(Core.load(readJson("examples/first-object.tutorial.json")), Core.newSimEditor({ objects = {} }))
 check(not other:localize({ schemaVersion = "1.0", kind = "strings", tutorialId = "other", locale = "es" }), "wrong tutorial refused")
 

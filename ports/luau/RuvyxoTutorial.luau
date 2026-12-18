@@ -612,7 +612,7 @@ function Runtime:doItForMe()
 	if self.session ~= "running" or self.current == 0 then return "denied" end
 	local step = self.tutorial.steps[self.current]
 	if #step.doIt == 0 or self:support("actions.execute") == "unsupported" then
-		self:emit("notice", step.id, "This step has to be done by hand.")
+		self:emit("notice", step.id, self.tutorial.messages.manualOnly)
 		return "unsupported"
 	end
 	return self:runActions(step.doIt, 1, false)
