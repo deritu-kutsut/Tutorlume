@@ -15,7 +15,8 @@ Values mean *what the platform's extension API allows*, taken from public docume
 Mine-imator has no documented plugin API; it stays experimental until a supported bridge exists.
 
 ## JasperEngine findings (checked against the upstream repository, December 2026)
-- The editor is built with `tools/build.sh` inside Docker images (Linux, Web, Android); there is no native Windows editor build to patch from here.
+- From source the editor is built with CMake or with `tools/build.sh` inside Docker images.
 - The editor already ships an **MCP server** (stdio or HTTP, `jasperengine-editor mcp --project <dir>` and `jasperengine-editor call <tool>`), with scene, entity and component tools.
+- Nightly releases ship a ready-to-run Windows editor (`jasperengine-editor-cmd.exe`), so no Docker build is needed to test the adapter.
 - Consequence for M4: the first Jasper host should be an **MCP-client adapter** (an external process that implements `EditorAdapter` by calling those tools and drives the core through the C ABI). It needs no editor rebuild. An in-editor panel (C++ module) is a second step that requires building the editor in Docker.
 - Not verified yet: the exact MCP tool names and argument shapes for selection, object lookup and property access; these must be read from `call <tool> --help` on a running editor before writing the adapter.

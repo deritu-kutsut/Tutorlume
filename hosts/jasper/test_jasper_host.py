@@ -1,7 +1,7 @@
 """Runs examples/first-object.tutorial.json through the real C core with a FAKE Jasper editor.
 
-The fake follows the response shapes assumed from the upstream source (find_entities -> {entities:[{id,name}]},
-get_selection, get_entity -> {components:{Name:{prop:value}}}). It proves the wiring, not the real editor.
+The fake follows the response shapes of a real editor (find_entities -> {entities:[{id,name}]}, get_selection,
+get_entity -> {components:{name:{prop:value}}} with lowercase component names). It proves the wiring without one.
 Usage: RUVYXO_TUTORIAL_LIB=<path to ruvyxo_tutorial.dll> python -I test_jasper_host.py
 """
 import json
@@ -27,18 +27,18 @@ class FakeJasper:
         if tool == "get_selection":
             return {"entities": [{"id": i, "name": self.entities[i]["name"]} for i in self.selection]}
         if tool == "create_entity":
-            self.entities[self.next_id] = {"name": a["name"], "components": {"Transform": {}}}
+            self.entities[self.next_id] = {"name": a["name"], "components": {"transform": {}}}
             self.next_id += 1
             return {"id": self.next_id - 1}
         if tool == "select_entities":
             self.selection = [a["entity"]]
             return {}
         if tool == "add_component":
-            self.entities[a["entity"]]["components"][a["component"]] = {}
+            self.entities[a["entity"]]["components"][a["component"].lower()] = {}
             return {}
         if tool == "set_properties":
             for comp, props in a["values"].items():
-                self.entities[a["entity"]]["components"].setdefault(comp, {}).update(props)
+                self.entities[a["entity"]]["components"].setdefault(comp.lower(), {}).update(props)
             return {}
         if tool == "get_entity":
             return {"components": self.entities[a["entity"]]["components"]}
@@ -70,6 +70,8 @@ def main():
     snap = session.snapshot()
     print("session:", snap["session"], "| tools called:", sorted(set(fake.calls)))
     assert snap["session"] == "completed", snap
+    player = next(e for e in fake.entities.values() if e["name"] == "Player")
+    assert player["components"]["rigidbody"] == {"mass": 2, "automaticMass": False}, player
     session.close()
 
     # Language and level: the CLI options pick a table, apply the level and silence hints.

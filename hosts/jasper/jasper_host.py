@@ -4,8 +4,7 @@
 Runs the C++ core through its C ABI and answers its questions by calling the tools of a running
 JasperEngine editor with `jasperengine-editor call --structured`. No third party packages.
 
-Tool names and arguments were read from the upstream source (editor/mcp/tools). They have NOT been run
-against a real editor yet; see README.md. Usage:
+Checked against a real editor (nightly-20261218, Windows); see README.md. Usage:
 
     python jasper_host.py --tutorial ../../examples/first-object.tutorial.json --port 47615
 """
@@ -21,7 +20,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable, Optional
 
-# Semantic panel ids -> focus_window names (unverified against a live editor).
+# Semantic panel ids -> focus_window names.
 PANELS = {"hierarchy": "hierarchy", "inspector": "inspector", "scene_view": "scene", "project_browser": "project", "console": "console"}
 
 
@@ -54,6 +53,11 @@ def _entity_list(result: Any) -> list[dict]:
     return [e for e in result if isinstance(e, dict) and "id" in e]
 
 
+def _key(name: str) -> str:
+    """The editor reports component and property names in its own casing ('rigidbody' for Rigidbody)."""
+    return name.replace("_", "").replace(" ", "").lower()
+
+
 class JasperAdapter:
     """Implements the core's host requests (see ruvyxo_tutorial.h) on top of MCP tools."""
 
@@ -77,7 +81,8 @@ class JasperAdapter:
                 selected = _entity_list(self.mcp.call("get_selection"))
                 return {"handle": str(selected[0]["id"]) if selected else ""}
             if op == "has_component":
-                return {"result": request.get("component", "") in self.components(request["handle"])}
+                wanted = _key(request.get("component", ""))
+                return {"result": any(_key(name) == wanted for name in self.components(request["handle"]))}
             if op == "get_property":
                 return self.get_property(request)
             if op == "execute":
@@ -125,7 +130,7 @@ class JasperAdapter:
         comps = self._components(self.entity(request["handle"], "values", **extra))
         for name, values in comps.items():
             values = values.get("values", values) if isinstance(values, dict) else {}
-            if (not component or name == component) and prop in values:
+            if (not component or _key(name) == _key(component)) and prop in values:
                 return {"found": True, "value": values[prop]}
         return {"found": False}
 
@@ -149,7 +154,10 @@ class JasperAdapter:
         elif action == "editor.set_property":
             if not args.get("component"):
                 return {"ok": False, "error": "Jasper needs a component name to set a property"}
-            values = {args["component"]: {args["property"]: args["value"]}}
+            fields = {args["property"]: args["value"]}
+            if _key(args["component"]).startswith("rigidbody") and _key(args["property"]) == "mass":
+                fields["automaticMass"] = False  # otherwise the engine computes the mass and ignores this one
+            values = {args["component"]: fields}
             self.mcp.call("set_properties", {"entity": int(self._single(args["object"])), "values": values})
         elif action in ("editor.open_panel", "editor.focus_element"):
             key = args.get("panel") or str(args.get("element", "")).removeprefix("editor.").split(".")[0]
