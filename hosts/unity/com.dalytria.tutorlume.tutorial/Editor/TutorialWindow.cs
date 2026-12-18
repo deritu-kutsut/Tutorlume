@@ -12,7 +12,7 @@ namespace Tutorlume.Tutorials.Editor
         readonly List<string> _names = new List<string>();
         int _selected;
         Vector2 _scroll;
-        GUIStyle _title, _body, _notice;
+        Theme _theme;
 
         [MenuItem("Tools/Tutorlume Tutorials/Open")]
         public static void Open()
@@ -71,80 +71,91 @@ namespace Tutorlume.Tutorials.Editor
                 codes.AddRange(Locales());
                 if (!codes.Contains(TutorialController.Language)) codes.Add(TutorialController.Language);
                 var names = codes.ConvertAll(LanguageLabel);
-                EditorGUILayout.LabelField(UiText.Get("language"), GUILayout.Width(70));
-                int language = EditorGUILayout.Popup(codes.IndexOf(TutorialController.Language), names.ToArray());
+                GUILayout.Label(UiText.Get("language"), _theme.Label, GUILayout.Width(70), GUILayout.Height(24));
+                int language = EditorGUILayout.Popup(codes.IndexOf(TutorialController.Language), names.ToArray(), _theme.Field);
                 if (language >= 0 && codes[language] != TutorialController.Language) TutorialController.Language = codes[language];
             }
             using (new EditorGUILayout.HorizontalScope())
             {
-                EditorGUILayout.LabelField(UiText.Get("level"), GUILayout.Width(70));
-                int level = EditorGUILayout.Popup(System.Array.IndexOf(TutorialController.Levels, TutorialController.Level), new[] { UiText.Get("beginner"), UiText.Get("intermediate"), UiText.Get("advanced") });
+                GUILayout.Label(UiText.Get("level"), _theme.Label, GUILayout.Width(70), GUILayout.Height(24));
+                int level = EditorGUILayout.Popup(System.Array.IndexOf(TutorialController.Levels, TutorialController.Level), new[] { UiText.Get("beginner"), UiText.Get("intermediate"), UiText.Get("advanced") }, _theme.Field);
                 if (level >= 0 && TutorialController.Levels[level] != TutorialController.Level) TutorialController.Level = TutorialController.Levels[level];
-                bool hints = GUILayout.Toggle(TutorialController.Hints, UiText.Get("hints"), GUILayout.Width(70));
+                bool hints = GUILayout.Toggle(TutorialController.Hints, UiText.Get("hints"), _theme.Chip, GUILayout.Width(80));
                 if (hints != TutorialController.Hints) TutorialController.Hints = hints;
             }
         }
 
-        void Styles()
-        {
-            if (_title != null) return;
-            _title = new GUIStyle(EditorStyles.boldLabel) { fontSize = 14, wordWrap = true };
-            _body = new GUIStyle(EditorStyles.label) { wordWrap = true, richText = true };
-            _notice = new GUIStyle(EditorStyles.helpBox) { wordWrap = true };
-        }
-
         void OnGUI()
         {
-            Styles();
-            using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
+            if (_theme == null) _theme = new Theme();
+            Theme.Fill(new Rect(0, 0, position.width, position.height), Theme.Background);
+            using (new EditorGUILayout.VerticalScope(new GUIStyle { padding = new RectOffset(10, 10, 8, 8) }))
+                Panel();
+        }
+
+        static string Caps(string text) => text.ToUpper(System.Globalization.CultureInfo.CurrentCulture);
+
+        bool Chunky(string key, GUIStyle style, params GUILayoutOption[] options) => GUILayout.Button(Caps(UiText.Get(key)), style, options);
+
+        void Panel()
+        {
+            using (new EditorGUILayout.HorizontalScope())
             {
-                if (_paths.Count > 0) _selected = EditorGUILayout.Popup(_selected, _names.ToArray(), EditorStyles.toolbarPopup);
-                else GUILayout.Label(UiText.Get("noTutorials"), EditorStyles.toolbarButton);
+                if (_paths.Count > 0) _selected = EditorGUILayout.Popup(_selected, _names.ToArray(), _theme.Field);
+                else GUILayout.Label(UiText.Get("noTutorials"), _theme.Field);
                 using (new EditorGUI.DisabledScope(_paths.Count == 0))
-                    if (GUILayout.Button(UiText.Get("start"), EditorStyles.toolbarButton, GUILayout.Width(70))) LoadSelected();
-                if (GUILayout.Button(UiText.Get("openFile"), EditorStyles.toolbarButton, GUILayout.Width(100)))
+                    if (GUILayout.Button(UiText.Get("start"), _theme.Chip, GUILayout.Width(70))) LoadSelected();
+                if (GUILayout.Button(UiText.Get("openFile"), _theme.Chip, GUILayout.Width(100)))
                 {
                     string file = EditorUtility.OpenFilePanel("Open a tutorial", "", "json");
                     if (!string.IsNullOrEmpty(file)) TutorialController.Load(File.ReadAllText(file));
                 }
-                if (GUILayout.Button("↻", EditorStyles.toolbarButton, GUILayout.Width(24))) Refresh();
+                if (GUILayout.Button("↻", _theme.Chip, GUILayout.Width(26))) Refresh();
             }
 
             Preferences();
+            GUILayout.Space(6);
+            Theme.Fill(GUILayoutUtility.GetRect(1, 1, GUILayout.ExpandWidth(true)), Theme.Border);
 
             if (!string.IsNullOrEmpty(TutorialController.LoadError))
             {
-                EditorGUILayout.HelpBox(UiText.Get("invalidTutorial") + "\n" + TutorialController.LoadError, MessageType.Error);
+                Card(_theme.ErrorBox, UiText.Get("invalidTutorial") + "\n" + TutorialController.LoadError);
                 return;
             }
             if (TutorialController.Session == null)
             {
-                EditorGUILayout.HelpBox(UiText.Get("pickAndStart"), MessageType.Info);
+                Card(_theme.CardBox, UiText.Get("pickAndStart"));
                 return;
             }
 
             _scroll = EditorGUILayout.BeginScrollView(_scroll);
-            GUILayout.Space(6);
-            GUILayout.Label(TutorialController.TutorialTitle, EditorStyles.centeredGreyMiniLabel);
+            GUILayout.Space(8);
+            GUILayout.Label(Caps(TutorialController.TutorialTitle), _theme.Heading);
             var step = TutorialController.Current;
             if (TutorialController.Completed)
             {
-                GUILayout.Label(UiText.Get("completedTitle"), _title);
-                GUILayout.Label(UiText.Get("completedBody"), _body);
+                using (new EditorGUILayout.VerticalScope(_theme.CardBox))
+                {
+                    GUILayout.Label(UiText.Get("completedTitle"), _theme.Title);
+                    GUILayout.Label(UiText.Get("completedBody"), _theme.Body);
+                }
             }
             else if (TutorialController.Failed)
-            {
-                EditorGUILayout.HelpBox(string.IsNullOrEmpty(step.Notice) ? UiText.Get("tutorialStopped") : step.Notice, MessageType.Error);
-            }
+                Card(_theme.ErrorBox, string.IsNullOrEmpty(step.Notice) ? UiText.Get("tutorialStopped") : step.Notice);
             else
             {
-                Rect bar = GUILayoutUtility.GetRect(1, 6, GUILayout.ExpandWidth(true));
-                EditorGUI.ProgressBar(bar, step.Total == 0 ? 0 : (step.Index - 1f) / step.Total, "");
-                GUILayout.Label(UiText.Get("stepOf", step.Index, step.Total), EditorStyles.miniLabel);
-                GUILayout.Label(step.Title, _title);
-                if (step.Description.Length > 0) GUILayout.Label(step.Description, _body);
-                if (step.Hint.Length > 0) EditorGUILayout.HelpBox(step.Hint, MessageType.None);
-                if (step.Notice.Length > 0) GUILayout.Label(step.Notice, _notice);
+                GUILayout.Label(Caps(UiText.Get("stepOf", step.Index, step.Total)), _theme.Step);
+                Rect bar = GUILayoutUtility.GetRect(1, 8, GUILayout.ExpandWidth(true));
+                Theme.Fill(bar, Theme.Raised);
+                bar.width *= step.Total == 0 ? 0 : (step.Index - 1f) / step.Total;
+                Theme.Fill(bar, Theme.Accent);
+                using (new EditorGUILayout.VerticalScope(_theme.CardBox))
+                {
+                    GUILayout.Label(step.Title, _theme.Title);
+                    if (step.Description.Length > 0) GUILayout.Label(step.Description, _theme.Body);
+                    if (step.Hint.Length > 0) Card(_theme.HintBox, step.Hint);
+                    if (step.Notice.Length > 0) GUILayout.Label(step.Notice, _theme.Small);
+                }
             }
             EditorGUILayout.EndScrollView();
 
@@ -152,8 +163,8 @@ namespace Tutorlume.Tutorials.Editor
             {
                 using (new EditorGUI.DisabledScope(!TutorialController.Running))
                 {
-                    if (GUILayout.Button(UiText.Get("showMe"))) TutorialController.ShowMe();
-                    if (GUILayout.Button(UiText.Get("doItForMe"))) TutorialController.DoIt();
+                    if (Chunky("showMe", _theme.Secondary)) TutorialController.ShowMe();
+                    if (Chunky("doItForMe", _theme.Primary)) TutorialController.DoIt();
                 }
             }
             // A second row: longer translations do not fit five buttons side by side.
@@ -161,12 +172,16 @@ namespace Tutorlume.Tutorials.Editor
             {
                 using (new EditorGUI.DisabledScope(!TutorialController.Running))
                 {
-                    if (GUILayout.Button(UiText.Get("confirmStep"))) TutorialController.Confirm();
-                    if (GUILayout.Button(UiText.Get("skip"))) TutorialController.Skip();
+                    if (Chunky("confirmStep", _theme.Primary)) TutorialController.Confirm();
+                    if (Chunky("skip", _theme.Secondary)) TutorialController.Skip();
                 }
-                if (GUILayout.Button(UiText.Get("restart"))) TutorialController.Restart();
+                if (Chunky("restart", _theme.Secondary)) TutorialController.Restart();
             }
-            GUILayout.Space(4);
+        }
+
+        void Card(GUIStyle box, string text)
+        {
+            using (new EditorGUILayout.VerticalScope(box)) GUILayout.Label(text, _theme.Body);
         }
 
         void LoadSelected()

@@ -13,6 +13,7 @@
 #include "Modules/ModuleManager.h"
 #include "TutorlumeNative.h"
 #include "TutorlumeSession.h"
+#include "TutorlumeTheme.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "ToolMenus.h"
@@ -21,7 +22,9 @@
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SCheckBox.h"
 #include "Widgets/Input/SComboBox.h"
+#include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
+#include "Widgets/Notifications/SProgressBar.h"
 #include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/Layout/SWrapBox.h"
 #include "Widgets/SBoxPanel.h"
@@ -56,6 +59,8 @@ public:
 	TArray<TSharedPtr<FString>> LanguageOptions;
 	TArray<TSharedPtr<FString>> LevelOptions = {MakeShared<FString>(TEXT("beginner")), MakeShared<FString>(TEXT("intermediate")), MakeShared<FString>(TEXT("advanced"))};
 	FText Title, Body, Hint, Progress, Notice;
+	/** Steps already done, from 0 to 1, for the progress bar. */
+	float Fraction = 0.f;
 	bool bRunning = false;
 	bool bCompleted = false;
 
@@ -181,6 +186,7 @@ public:
 				bRunning = false;
 				Title = T(TEXT("completedTitle"));
 				Body = Hint = Progress = FText::GetEmpty();
+				Fraction = 0.f;
 			}
 		}
 		else
@@ -511,6 +517,7 @@ private:
 				Body = FText::FromString(Descriptions.FindRef(Step));
 				Hint = FText::GetEmpty();
 				Notice = FText::GetEmpty();
+				Fraction = Total > 0 ? static_cast<float>((Index - 1) / Total) : 0.f;
 				Progress = T(TEXT("stepOf"), {FString::FromInt(static_cast<int32>(Index)), FString::FromInt(static_cast<int32>(Total))});
 			}
 			else if (Kind == TEXT("hint"))
@@ -565,12 +572,32 @@ public:
 		FTutorlumeController& C = FTutorlumeController::Get();
 		C.Refresh();
 		C.RefreshLanguages(C.Names.Num() > 0 ? 0 : INDEX_NONE);
-		auto Label = [](const TCHAR* Text) { return FText::FromString(Text); };
-		auto Action = [](const TCHAR* Key, TFunction<void()> Fn) {
-			return SNew(SButton).Text_Lambda([Key]() { return FTutorlumeController::Get().T(Key); }).OnClicked_Lambda([Fn]() { Fn(); return FReply::Handled(); });
+		const TutorlumeTheme::FStyle& Theme = TutorlumeTheme::FStyle::Get();
+		// A chunky button: the style on top of a darker strip that shows below it.
+		auto Action = [&Theme](const TCHAR* Key, TFunction<void()> Fn, bool bPrimary) {
+			return SNew(SBorder)
+				.BorderImage(bPrimary ? &Theme.AccentShadow : &Theme.BorderShadow)
+				.Padding(FMargin(0.f, 0.f, 0.f, 3.f))
+				[
+					SNew(SButton)
+					.ButtonStyle(bPrimary ? &Theme.Primary : &Theme.Secondary)
+					.HAlign(HAlign_Center)
+					.OnClicked_Lambda([Fn]() { Fn(); return FReply::Handled(); })
+					[
+						SNew(STextBlock)
+						.Font(TutorlumeTheme::Font(TEXT("ExtraBold"), 10))
+						.ColorAndOpacity(bPrimary ? Theme.OnAccent : Theme.Text)
+						.Text_Lambda([Key]() { return FTutorlumeController::Get().T(Key).ToUpper(); })
+					]
+				];
 		};
 		ChildSlot
 		[
+			SNew(SBorder)
+			.BorderImage(&Theme.Window)
+			.ForegroundColor(Theme.Text)
+			.Padding(4.f)
+			[
 			SNew(SVerticalBox)
 			+ SVerticalBox::Slot().AutoHeight().Padding(8)
 			[
@@ -578,8 +605,9 @@ public:
 				+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0, 0, 8, 0)
 				[
 					SAssignNew(Combo, SComboBox<TSharedPtr<FString>>)
+					.ButtonStyle(&Theme.Field)
 					.OptionsSource(&C.Names)
-					.OnGenerateWidget_Lambda([](TSharedPtr<FString> Item) { return SNew(STextBlock).Text(FText::FromString(*Item)); })
+					.OnGenerateWidget_Lambda([](TSharedPtr<FString> Item) { return SNew(STextBlock).Font(TutorlumeTheme::Font(TEXT("Regular"), 10)).Text(FText::FromString(*Item)); })
 					.OnSelectionChanged_Lambda([this](TSharedPtr<FString> Item, ESelectInfo::Type)
 					{
 						Selected = Item;
@@ -588,7 +616,7 @@ public:
 						if (LanguageCombo.IsValid()) { LanguageCombo->RefreshOptions(); }
 					})
 					[
-						SNew(STextBlock).Text_Lambda([this]() { return Selected.IsValid() ? FText::FromString(*Selected) : FTutorlumeController::Get().T(TEXT("chooseTutorial")); })
+						SNew(STextBlock).Font(TutorlumeTheme::Font(TEXT("Bold"), 10)).Text_Lambda([this]() { return Selected.IsValid() ? FText::FromString(*Selected) : FTutorlumeController::Get().T(TEXT("chooseTutorial")); })
 					]
 				]
 				+ SHorizontalBox::Slot().AutoWidth()
@@ -596,24 +624,25 @@ public:
 					Action(TEXT("start"), [this]() {
 						FTutorlumeController& Ctl = FTutorlumeController::Get();
 						Ctl.StartTutorial(Ctl.Names.IndexOfByPredicate([this](const TSharedPtr<FString>& N) { return N == Selected; }));
-					})
+					}, true)
 				]
 			]
 			+ SVerticalBox::Slot().AutoHeight().Padding(8, 0, 8, 4)
 			[
 				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 4, 0)[SNew(STextBlock).Text_Lambda([]() { return FTutorlumeController::Get().T(TEXT("language")); })]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 4, 0)[SNew(STextBlock).Font(TutorlumeTheme::Font(TEXT("Bold"), 10)).ColorAndOpacity(Theme.Muted).Text_Lambda([]() { return FTutorlumeController::Get().T(TEXT("language")); })]
 				+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0, 0, 8, 0)
 				[
 					SAssignNew(LanguageCombo, SComboBox<TSharedPtr<FString>>)
+					.ButtonStyle(&Theme.Field)
 					.OptionsSource(&C.LanguageOptions)
-					.OnGenerateWidget_Lambda([](TSharedPtr<FString> Item) { return SNew(STextBlock).Text(FText::FromString(FTutorlumeController::Get().LanguageLabel(*Item))); })
+					.OnGenerateWidget_Lambda([](TSharedPtr<FString> Item) { return SNew(STextBlock).Font(TutorlumeTheme::Font(TEXT("Regular"), 10)).Text(FText::FromString(FTutorlumeController::Get().LanguageLabel(*Item))); })
 					.OnSelectionChanged_Lambda([](TSharedPtr<FString> Item, ESelectInfo::Type Info)
 					{
 						if (Item.IsValid() && Info != ESelectInfo::Direct) { FTutorlumeController::Get().SetLanguage(*Item); }
 					})
 					[
-						SNew(STextBlock).Text_Lambda([]() { return FText::FromString(FTutorlumeController::Get().LanguageLabel(FTutorlumeController::Get().Language())); })
+						SNew(STextBlock).Font(TutorlumeTheme::Font(TEXT("Bold"), 10)).Text_Lambda([]() { return FText::FromString(FTutorlumeController::Get().LanguageLabel(FTutorlumeController::Get().Language())); })
 					]
 				]
 			]
@@ -621,18 +650,19 @@ public:
 			+ SVerticalBox::Slot().AutoHeight().Padding(8, 0, 8, 4)
 			[
 				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 4, 0)[SNew(STextBlock).Text_Lambda([]() { return FTutorlumeController::Get().T(TEXT("level")); })]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 4, 0)[SNew(STextBlock).Font(TutorlumeTheme::Font(TEXT("Bold"), 10)).ColorAndOpacity(Theme.Muted).Text_Lambda([]() { return FTutorlumeController::Get().T(TEXT("level")); })]
 				+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0, 0, 8, 0)
 				[
 					SNew(SComboBox<TSharedPtr<FString>>)
+					.ButtonStyle(&Theme.Field)
 					.OptionsSource(&C.LevelOptions)
-					.OnGenerateWidget_Lambda([](TSharedPtr<FString> Item) { return SNew(STextBlock).Text(FText::FromString(FTutorlumeController::Get().LevelLabel(*Item))); })
+					.OnGenerateWidget_Lambda([](TSharedPtr<FString> Item) { return SNew(STextBlock).Font(TutorlumeTheme::Font(TEXT("Regular"), 10)).Text(FText::FromString(FTutorlumeController::Get().LevelLabel(*Item))); })
 					.OnSelectionChanged_Lambda([](TSharedPtr<FString> Item, ESelectInfo::Type Info)
 					{
 						if (Item.IsValid() && Info != ESelectInfo::Direct) { FTutorlumeController::Get().SetLevel(*Item); }
 					})
 					[
-						SNew(STextBlock).Text_Lambda([]() { return FText::FromString(FTutorlumeController::Get().LevelLabel(FTutorlumeController::Get().Level())); })
+						SNew(STextBlock).Font(TutorlumeTheme::Font(TEXT("Bold"), 10)).Text_Lambda([]() { return FText::FromString(FTutorlumeController::Get().LevelLabel(FTutorlumeController::Get().Level())); })
 					]
 				]
 				+ SHorizontalBox::Slot().AutoWidth()
@@ -641,42 +671,75 @@ public:
 					.IsChecked_Lambda([]() { return FTutorlumeController::Get().Hints() ? ECheckBoxState::Checked : ECheckBoxState::Unchecked; })
 					.OnCheckStateChanged_Lambda([](ECheckBoxState State) { FTutorlumeController::Get().SetHints(State == ECheckBoxState::Checked); })
 					[
-						SNew(STextBlock).Text_Lambda([]() { return FTutorlumeController::Get().T(TEXT("hints")); })
+						SNew(STextBlock).Font(TutorlumeTheme::Font(TEXT("Bold"), 10)).ColorAndOpacity(Theme.Muted).Text_Lambda([]() { return FTutorlumeController::Get().T(TEXT("hints")); })
 					]
 				]
 			]
+			+ SVerticalBox::Slot().AutoHeight().Padding(8, 8, 8, 2).HAlign(HAlign_Center)
+			[
+				SNew(STextBlock).Font(TutorlumeTheme::Font(TEXT("Bold"), 9)).ColorAndOpacity(Theme.Muted)
+				.Text_Lambda([]() { return FTutorlumeController::Get().Progress.ToUpper(); })
+			]
 			+ SVerticalBox::Slot().AutoHeight().Padding(8, 0)
 			[
-				SNew(STextBlock).Text_Lambda([]() { return FTutorlumeController::Get().Progress; })
+				SNew(SBox).HeightOverride(7.f)
+				[
+					SNew(SProgressBar)
+					.Percent_Lambda([]() { return TOptional<float>(FTutorlumeController::Get().Fraction); })
+					.FillColorAndOpacity(Theme.Accent)
+				]
 			]
-			+ SVerticalBox::Slot().AutoHeight().Padding(8, 4)
+			+ SVerticalBox::Slot().AutoHeight().Padding(8)
 			[
-				SNew(STextBlock).Text_Lambda([]() { return FTutorlumeController::Get().Title; }).Font(FCoreStyle::GetDefaultFontStyle("Bold", 14))
-			]
-			+ SVerticalBox::Slot().AutoHeight().Padding(8, 4)
-			[
-				SNew(STextBlock).AutoWrapText(true).Text_Lambda([]() { return FTutorlumeController::Get().Body; })
-			]
-			+ SVerticalBox::Slot().AutoHeight().Padding(8, 4)
-			[
-				SNew(STextBlock).AutoWrapText(true).ColorAndOpacity(FSlateColor::UseSubduedForeground()).Text_Lambda([]() { return FTutorlumeController::Get().Hint; })
-			]
-			+ SVerticalBox::Slot().AutoHeight().Padding(8, 4)
-			[
-				SNew(STextBlock).AutoWrapText(true).ColorAndOpacity(FLinearColor(1.f, 0.7f, 0.2f)).Text_Lambda([]() { return FTutorlumeController::Get().Notice; })
+				SNew(SBorder).BorderImage(&Theme.Card).Padding(14.f)
+				[
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight()
+					[
+						SNew(STextBlock).AutoWrapText(true).Font(TutorlumeTheme::Font(TEXT("ExtraBold"), 14))
+						.Text_Lambda([]() { return FTutorlumeController::Get().Title; })
+					]
+					+ SVerticalBox::Slot().AutoHeight().Padding(0, 6)
+					[
+						SNew(STextBlock).AutoWrapText(true).Font(TutorlumeTheme::Font(TEXT("Regular"), 10))
+						.Text_Lambda([]() { return FTutorlumeController::Get().Body; })
+					]
+					+ SVerticalBox::Slot().AutoHeight().Padding(0, 4)
+					[
+						SNew(SBorder).BorderImage(&Theme.HintCard).Padding(0.f)
+						.Visibility_Lambda([]() { return FTutorlumeController::Get().Hint.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible; })
+						[
+							SNew(SHorizontalBox)
+							+ SHorizontalBox::Slot().AutoWidth()
+							[
+								SNew(SBox).WidthOverride(3.f)[SNew(SBorder).BorderImage(&Theme.HintBar)]
+							]
+							+ SHorizontalBox::Slot().FillWidth(1.f).Padding(10, 8)
+							[
+								SNew(STextBlock).AutoWrapText(true).Font(TutorlumeTheme::Font(TEXT("Regular"), 10))
+								.Text_Lambda([]() { return FTutorlumeController::Get().Hint; })
+							]
+						]
+					]
+					+ SVerticalBox::Slot().AutoHeight()
+					[
+						SNew(STextBlock).AutoWrapText(true).Font(TutorlumeTheme::Font(TEXT("Bold"), 10)).ColorAndOpacity(Theme.Accent)
+						.Text_Lambda([]() { return FTutorlumeController::Get().Notice; })
+					]
+				]
 			]
 			+ SVerticalBox::Slot().AutoHeight().Padding(8)
 			[
 				// Wraps onto more rows when translated labels do not fit.
 				SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(4, 4))
-				+ SWrapBox::Slot()[Action(TEXT("showMe"), []() { FTutorlumeController::Get().ShowMe(); })]
-				+ SWrapBox::Slot()[Action(TEXT("doItForMe"), []() { FTutorlumeController::Get().DoIt(); })]
-				+ SWrapBox::Slot()[Action(TEXT("confirmStep"), []() { FTutorlumeController::Get().Confirm(); })]
-				+ SWrapBox::Slot()[Action(TEXT("skip"), []() { FTutorlumeController::Get().Skip(); })]
-				+ SWrapBox::Slot()[Action(TEXT("restart"), []() { FTutorlumeController::Get().Restart(); })]
+				+ SWrapBox::Slot()[Action(TEXT("showMe"), []() { FTutorlumeController::Get().ShowMe(); }, false)]
+				+ SWrapBox::Slot()[Action(TEXT("doItForMe"), []() { FTutorlumeController::Get().DoIt(); }, true)]
+				+ SWrapBox::Slot()[Action(TEXT("confirmStep"), []() { FTutorlumeController::Get().Confirm(); }, true)]
+				+ SWrapBox::Slot()[Action(TEXT("skip"), []() { FTutorlumeController::Get().Skip(); }, false)]
+				+ SWrapBox::Slot()[Action(TEXT("restart"), []() { FTutorlumeController::Get().Restart(); }, false)]
+			]
 			]
 		];
-		(void)Label;
 	}
 
 private:
