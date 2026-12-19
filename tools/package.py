@@ -115,6 +115,16 @@ def unreal(engine: Path) -> Path:
     return target
 
 
+def godot() -> Path:
+    addon = ROOT / "hosts/godot/addons/tutorlume"
+    entries = {a: s for a, s in tree(addon, "addons/tutorlume").items() if not a.endswith((".uid", ".import"))}
+    return write_zip(f"tutorlume-godot-{VERSION}", entries, f"""Tutorlume Tutorials {VERSION} for Godot 4
+
+1. Copy the addons/tutorlume folder into your project.
+2. Project > Project Settings > Plugins: enable Tutorlume. The dock opens on the right.
+""")
+
+
 def roblox() -> Path:
     subprocess.run(["lune", "run", "hosts/roblox/build"], cwd=ROOT, check=True)
     return write_zip(f"tutorlume-roblox-{VERSION}", {"TutorlumeTutorial.rbxmx": ROOT / "dist/TutorlumeTutorial.rbxmx"}, f"""Tutorlume Tutorials {VERSION} for Roblox Studio
@@ -172,7 +182,7 @@ def main() -> int:
     if missing:
         sys.exit("missing native libraries: " + ", ".join(missing))
     OUT.mkdir(parents=True, exist_ok=True)
-    built = [unity(), roblox(), jasper(), mine_imator(), authoring()]
+    built = [unity(), godot(), roblox(), jasper(), mine_imator(), authoring()]
     if options.unreal:
         built.append(unreal(options.unreal))
     sums = "".join(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n" for p in sorted(OUT.iterdir()) if p.suffix in (".zip", ".tgz"))
