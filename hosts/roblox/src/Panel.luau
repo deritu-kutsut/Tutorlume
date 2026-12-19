@@ -81,7 +81,7 @@ local function label(parent, order, size, font, color)
 	l.TextWrapped = true
 	l.RichText = false
 	l.TextTruncate = Enum.TextTruncate.None
-	l.Font = font or BODY
+	l.FontFace = font or BODY
 	l.TextSize = size or 14
 	l.TextColor3 = color or TEXT
 	l.AutomaticSize = Enum.AutomaticSize.Y
@@ -99,7 +99,7 @@ local function button(parent, text, order, onClick, kind)
 	b.AutoButtonColor = false
 	b.BorderSizePixel = 0
 	b.Text = text
-	b.Font = CHUNKY
+	b.FontFace = CHUNKY
 	b.TextSize = 13
 	b.TextColor3 = if primary then ON_ACCENT else TEXT
 	b.TextTruncate = Enum.TextTruncate.AtEnd
@@ -331,6 +331,8 @@ function Panel.build(options)
 		hintBox.Visible = (view.hint or "") ~= ""
 		progress.Text, progress.TextSize = string.upper(view.progress or ""), 11
 		setProgress(view.progress)
+		if view.completed then fill.Size = UDim2.new(1, 0, 1, 0) end
+		card.Visible = not view.completed
 		local target = NAMES[view.highlight] and controller:t(NAMES[view.highlight]) or (view.highlight ~= "" and view.highlight or nil)
 		highlight.Text = target and controller:t("lookAt", target) or ""
 		for _, b in buttons do

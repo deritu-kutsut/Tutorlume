@@ -65,6 +65,12 @@ check(adapter:execute({ id = "editor.import_asset", args = { path = "x" } }).ok 
 check(adapter:execute({ id = "editor.create_folder", args = { path = "../escape" } }).ok == false, "folder path traversal is refused")
 check(adapter:execute({ id = "editor.create_folder", args = { path = "Props/Trees" } }).ok == true and workspace:FindFirstChild("Props") ~= nil, "nested folders are created")
 
+-- Studio refuses a Font object in .Font (it wants .FontFace); the mocks here would accept it.
+for _, name in { "Panel", "Controller" } do
+	local source = fs.readFile(`hosts/roblox/src/{name}.luau`)
+	check(not source:find("%.Font%s*=%s*[%u_]+[%s\n]") and not source:find("%.Font%s*=%s*font"), name .. " sets font faces through FontFace")
+end
+
 -- Language, level and hints: preferences persist, apply to the open tutorial and keep its progress.
 do
 	-- The test-only pseudo-locale (en-XA) fixture: English marked with a "[XA] " prefix. Its variant is the editor locale.
