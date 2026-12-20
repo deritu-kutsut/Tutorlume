@@ -19,7 +19,29 @@
     {
       "op": "start",
       "expect": {
-        "step": "set-mass"
+        "step": "create-object",
+        "alreadyDone": true
+      }
+    },
+    {
+      "op": "step_confirm",
+      "expect": {
+        "step": "select-object",
+        "alreadyDone": true
+      }
+    },
+    {
+      "op": "step_confirm",
+      "expect": {
+        "step": "add-component",
+        "alreadyDone": true
+      }
+    },
+    {
+      "op": "step_confirm",
+      "expect": {
+        "step": "set-mass",
+        "alreadyDone": false
       }
     },
     {

@@ -49,9 +49,10 @@ namespace Tutorlume.Tutorials.Tests
 
         static string Step(TutorialSession s) => (string)s.Snapshot()["step"];
         static string SessionState(TutorialSession s) => (string)s.Snapshot()["session"];
+        static bool AlreadyDone(TutorialSession s) => (bool)s.Snapshot()["alreadyDone"];
 
         [Test]
-        public void NativeCoreLoads() => Assert.AreEqual("0.1.0", TutorialSession.CoreVersion);
+        public void NativeCoreLoads() => Assert.AreEqual("0.2.0", TutorialSession.CoreVersion);
 
         [Test]
         public void InvalidTutorialReportsDiagnostics()
@@ -107,7 +108,12 @@ namespace Tutorlume.Tutorials.Tests
             Assert.AreEqual("add-component", Step(s));
             player.AddComponent<Rigidbody>().mass = 2f;
             s.Tick();
-            Assert.AreEqual("finish", Step(s)); // component-exists and property-equals were already true
+            // The mass was already 2 when set-mass was shown: it waits for Confirm step instead of being skipped unseen.
+            Assert.AreEqual("set-mass", Step(s));
+            Assert.IsTrue(AlreadyDone(s));
+            s.Confirm();
+            s.Tick();
+            Assert.AreEqual("finish", Step(s));
         }
 
         [Test]
@@ -117,6 +123,7 @@ namespace Tutorlume.Tutorials.Tests
             player.AddComponent<Rigidbody>();
             Selection.activeGameObject = player;
             var s = Start(ExampleJson());
+            for (int i = 0; i < 3; i++) { Assert.IsTrue(AlreadyDone(s)); s.Confirm(); s.Tick(); } // already done in the scene
             Assert.AreEqual("set-mass", Step(s));
             Assert.AreEqual(ActionOutcome.NeedsConfirmation, s.DoIt());
             Assert.AreEqual(ActionOutcome.Denied, s.ConfirmAction(false));
@@ -167,6 +174,28 @@ namespace Tutorlume.Tutorials.Tests
             var bad = (Dictionary<string, object>)MiniJson.Parse(adapter.Handle(
                 "{\"op\":\"execute\",\"action\":\"editor.create_folder\",\"args\":{\"path\":\"../Outside\"}}"));
             Assert.AreEqual(false, bad["ok"]);
+        }
+
+        [Test]
+        public void StepAlreadyDoneWaitsWithANoticeForConfirmStep()
+        {
+            new GameObject("Player");
+            Assert.IsTrue(TutorialController.Load(ExampleJson()));
+            Assert.AreEqual("Create an object named Player", TutorialController.Current.Title);
+            Assert.AreEqual("Already done in your project. Read this step, then press Confirm step to continue.", TutorialController.Current.Notice);
+            Assert.IsTrue(TutorialController.Running, "the Confirm step button is enabled while the tutorial runs");
+            TutorialController.Pump();
+            Assert.AreEqual("Create an object named Player", TutorialController.Current.Title, "it waits");
+
+            // The waiting state survives a reload of the saved progress.
+            TutorialController.Stop();
+            Assert.IsTrue(TutorialController.Load(ExampleJson()));
+            Assert.AreEqual("Create an object named Player", TutorialController.Current.Title);
+            StringAssert.StartsWith("Already done", TutorialController.Current.Notice);
+
+            TutorialController.Confirm();
+            Assert.AreEqual("Select Player", TutorialController.Current.Title);
+            Assert.AreEqual("completed", (string)((Dictionary<string, object>)TutorialController.Session.Snapshot()["steps"])["create-object"]);
         }
 
         [Test]
@@ -254,6 +283,8 @@ namespace Tutorlume.Tutorials.Tests
             var player = new GameObject("Player");
             Selection.activeGameObject = player;
             TutorialController.Pump();
+            Assert.AreEqual("Select Player", TutorialController.Current.Title, "already selected when shown: it waits");
+            TutorialController.Confirm();
             Assert.AreEqual("Add a Rigidbody", TutorialController.Current.Title);
             Assert.IsNotEmpty(TutorialController.Current.Hint);
 

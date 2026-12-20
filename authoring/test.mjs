@@ -30,6 +30,8 @@ d = base(); d.steps[0].show = [M.newAction("editor.set_property")]; assert.ok(co
 d = base(); d.steps[0].doIt = [{ action: "editor.add_component", args: { object: { name: "A" } } }]; assert.ok(codes(d).includes("definition.missing_argument"));
 d = base(); d.schemaVersion = "9.9"; assert.ok(codes(d).includes("definition.schema_version"));
 d = base(); d.steps[0].requires = ["time.travel"]; assert.ok(codes(d).includes("definition.unknown_capability"));
+d = base(); d.onAlreadyDone = "later"; assert.ok(codes(d).includes("definition.invalid_value"));
+d = base(); d.onAlreadyDone = "advance"; assert.deepEqual(M.validate(d), []);
 
 // 3) Editing helpers.
 d = base(); d.steps.push(M.newStep(d.steps)); d.steps[0].next = [{ when: { type: "manual" }, goto: d.steps[1].id }];

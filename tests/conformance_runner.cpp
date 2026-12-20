@@ -59,6 +59,7 @@ void checkExpect(Run& run, const json::Value& expect, const std::string& where) 
     sameString("outcome", run.lastOutcome);
     if (const json::Value* v = expect.find("manualFallback")) if (v->asBool() != snap.find("manualFallback")->asBool()) run.fail(where + ": manualFallback mismatch");
     if (const json::Value* v = expect.find("awaitingConfirmation")) if (v->asBool() != snap.find("awaitingConfirmation")->asBool()) run.fail(where + ": awaitingConfirmation mismatch");
+    if (const json::Value* v = expect.find("alreadyDone")) if (v->asBool() != snap.find("alreadyDone")->asBool()) run.fail(where + ": alreadyDone mismatch");
     if (const json::Value* steps = expect.find("steps")) {
         for (const auto& m : steps->members()) {
             const std::string actual = snap.find("steps")->getString(m.first);
@@ -68,10 +69,11 @@ void checkExpect(Run& run, const json::Value& expect, const std::string& where) 
     if (const json::Value* codes = expect.find("diagnostics")) {
         for (const auto& c : codes->items()) if (!run.runtime->diagnostics().contains(c.asString())) run.fail(where + ": missing diagnostic " + c.asString());
     }
-    // stepText / hint: the text of the last such command of this operation; "" when none was emitted.
+    // stepText / hint / notice: the text of the last such command of this operation; "" when none was emitted.
     auto lastText = [&](UiCommand::Kind kind) { std::string text; for (const UiCommand& c : run.lastCommands) if (c.kind == kind) text = c.text; return text; };
     sameString("stepText", lastText(UiCommand::Kind::StepShown));
     sameString("hint", lastText(UiCommand::Kind::Hint));
+    sameString("notice", lastText(UiCommand::Kind::Notice));
     if (const json::Value* kinds = expect.find("commands")) {
         // The listed kinds must appear in this order (other commands may sit in between).
         size_t at = 0;

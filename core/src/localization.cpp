@@ -46,6 +46,7 @@ bool applyStrings(Tutorial& tutorial, const json::Value& strings, Diagnostics& d
             setText(*messages, "actionCancelled", "/messages", m.actionCancelled, diag);
             setText(*messages, "actionFailed", "/messages", m.actionFailed, diag);
             setText(*messages, "endlessLoop", "/messages", m.endlessLoop, diag);
+            setText(*messages, "alreadyDone", "/messages", m.alreadyDone, diag);
         }
     }
     std::set<std::string> translated;

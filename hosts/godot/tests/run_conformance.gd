@@ -83,15 +83,19 @@ func _run(folder: String, file: String) -> Array:
 func _expect(expect: Dictionary, where: String, runtime: Runtime, sim: Sim, commands: Array, outcome: String, errors: Array) -> void:
 	var actual: Dictionary = runtime.snapshot()
 	actual.outcome = outcome
-	# stepText / hint: the text of the last such command of this operation; "" when none was emitted.
+	# stepText / hint / notice: the text of the last such command of this operation; "" when none was emitted.
 	actual.stepText = ""
 	actual.hint = ""
+	actual.notice = ""
 	for c in commands:
 		if c.kind == "step_shown":
 			actual.stepText = c.text
 		elif c.kind == "hint":
 			actual.hint = c.text
-	for key in ["session", "step", "stepState", "outcome", "manualFallback", "awaitingConfirmation", "stepText", "hint"]:
+		elif c.kind == "notice":
+			actual.notice = c.text
+	for key in ["session", "step", "stepState", "outcome", "manualFallback", "alreadyDone", "awaitingConfirmation",
+			"stepText", "hint", "notice"]:
 		if expect.has(key) and expect[key] != actual[key]:
 			errors.append("%s: %s expected '%s' but was '%s'" % [where, key, expect[key], actual[key]])
 	var states: Dictionary = expect.get("steps", {})

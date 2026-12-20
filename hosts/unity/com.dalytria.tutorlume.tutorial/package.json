@@ -1,6 +1,6 @@
 {
   "name": "com.dalytria.tutorlume.tutorial",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "displayName": "Tutorlume",
   "description": "Interactive in-editor tutorials (step detection, Show me, Do it for me) driven by declarative JSON. Free, MIT.",
   "unity": "2021.3",

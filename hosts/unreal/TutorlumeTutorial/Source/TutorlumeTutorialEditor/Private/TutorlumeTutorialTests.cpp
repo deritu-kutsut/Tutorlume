@@ -79,6 +79,56 @@ bool FTutorlumeFirstActorTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTutorlumeAlreadyDoneTest, "Tutorlume.Tutorial.AlreadyDone", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+// A step whose goal already holds when it is shown is not completed unseen: the core sends the alreadyDone notice and
+// the step waits for Confirm step.
+bool FTutorlumeAlreadyDoneTest::RunTest(const FString&)
+{
+	const TSharedPtr<IPlugin> Plugin = IPluginManager::Get().FindPlugin(TEXT("TutorlumeTutorial"));
+	UWorld* World = GEditor ? GEditor->GetEditorWorldContext().World() : nullptr;
+	if (!TestNotNull(TEXT("plugin"), Plugin.Get()) || !TestNotNull(TEXT("editor world"), World))
+	{
+		return false;
+	}
+	FString Json, Error;
+	if (!TestTrue(TEXT("tutorial file"), FFileHelper::LoadFileToString(Json, *FPaths::Combine(Plugin->GetBaseDir(), TEXT("Content/Tutorials/first-actor.tutorial.json")))))
+	{
+		return false;
+	}
+	AActor* Player = World->SpawnActor<AActor>(AActor::StaticClass(), FTransform::Identity);
+	if (!TestNotNull(TEXT("actor spawned"), Player))
+	{
+		return false;
+	}
+	Player->SetActorLabel(TEXT("Player"));
+	TSharedPtr<FTutorlumeSession> Session = FTutorlumeSession::Create(Json, Error);
+	if (TestTrue(FString::Printf(TEXT("session created (%s)"), *Error), Session.IsValid()))
+	{
+		Session->Start();
+		FString Notice;
+		for (const TSharedPtr<FJsonObject>& Command : Session->Tick())
+		{
+			FString Kind;
+			Command->TryGetStringField(TEXT("kind"), Kind);
+			if (Kind == TEXT("notice"))
+			{
+				Command->TryGetStringField(TEXT("text"), Notice);
+			}
+		}
+		TestEqual(TEXT("notice"), Notice, FString(TEXT("Already done in your project. Read this step, then press Confirm step to continue.")));
+		TestEqual(TEXT("waits on the first step"), Session->Snapshot()->GetStringField(TEXT("step")), FString(TEXT("create-actor")));
+		TestTrue(TEXT("alreadyDone"), Session->Snapshot()->GetBoolField(TEXT("alreadyDone")));
+		Session->Tick();
+		TestEqual(TEXT("still waits"), Session->Snapshot()->GetStringField(TEXT("step")), FString(TEXT("create-actor")));
+		Session->ConfirmStep();
+		Session->Tick();
+		TestEqual(TEXT("Confirm step completes it"), Session->Snapshot()->GetObjectField(TEXT("steps"))->GetStringField(TEXT("create-actor")), FString(TEXT("completed")));
+	}
+	Player->Destroy();
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTutorlumeLocalizationTest, "Tutorlume.Tutorial.Localization", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 
 bool FTutorlumeLocalizationTest::RunTest(const FString&)

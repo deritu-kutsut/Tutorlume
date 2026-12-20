@@ -67,6 +67,8 @@ static void loaderTests() {
         {"empty all", head + R"({"id":"a","title":"A","goal":{"type":"all","conditions":[]}}]})", "definition.wrong_type"},
         {"unknown capability", head + R"({"id":"a","title":"A","requires":["teleport"]}]})", "definition.unknown_capability"},
         {"typo in step", head + R"({"id":"a","title":"A","gol":{"type":"manual"}}]})", "definition.unknown_key"},
+        {"unknown onAlreadyDone", R"({"schemaVersion":"1.0","id":"t","title":"T","onAlreadyDone":"later","steps":[{"id":"a","title":"A"}]})", "definition.invalid_value"},
+        {"onAlreadyDone not a string", R"({"schemaVersion":"1.0","id":"t","title":"T","onAlreadyDone":true,"steps":[{"id":"a","title":"A"}]})", "definition.wrong_type"},
     };
     for (const Case& c : cases) {
         std::optional<Tutorial> bad;
@@ -124,6 +126,7 @@ static void localizationTests() {
     CHECK(shown);
     CHECK(t->messages.manualOnly == "[XA] This step has to be done by hand.");
     CHECK(t->messages.manualFallback == "[XA] This editor cannot verify this step automatically. Confirm it when you are done.");
+    CHECK(t->messages.alreadyDone == "[XA] Already done in your project. Read this step, then press Confirm step to continue.");
     CHECK(!d.hasErrors());
 
     // A partial table only replaces what it holds and reports the rest.
@@ -259,6 +262,39 @@ static void simTests() {
     CHECK(sim.takeEvents().size() == 2);
 }
 
+// A step whose goal already holds when it is shown waits for step.confirm unless the tutorial says "advance".
+static void alreadyDoneTests() {
+    std::optional<Tutorial> t;
+    CHECK(!load(read("examples/first-object.tutorial.json"), &t).hasErrors() && t->onAlreadyDone == OnAlreadyDone::Confirm);
+    SimEditor sim;
+    sim.create("Player", "GameObject");
+    sim.takeEvents();
+    Runtime rt(*t, sim);
+    rt.start();
+    bool notice = false;
+    for (const auto& c : rt.tick()) notice = notice || (c.kind == UiCommand::Kind::Notice && c.text == t->messages.alreadyDone);
+    CHECK(notice && rt.alreadyDone() && rt.currentStepId() == "create-object");
+    const json::Value saved = rt.save();
+    CHECK(saved.find("alreadyDone") && saved.find("alreadyDone")->asBool());
+
+    // Progress saved by an older core (no "alreadyDone") resumes the step with normal detection, which completes it.
+    json::Value old = saved;
+    old.set("alreadyDone", json::Value());
+    Runtime resumed(*t, sim);
+    CHECK(resumed.restore(old) && !resumed.alreadyDone());
+    resumed.tick();
+    CHECK(resumed.currentStepId() == "select-object");
+
+    std::optional<Tutorial> advance;
+    CHECK(!load(R"({"schemaVersion":"1.0","id":"x","title":"X","onAlreadyDone":"advance","steps":[{"id":"a","title":"A",
+        "goal":{"type":"object-exists","object":{"name":"Player"}}},{"id":"b","title":"B"}]})", &advance).hasErrors());
+    CHECK(advance && advance->onAlreadyDone == OnAlreadyDone::Advance);
+    Runtime fast(*advance, sim);
+    fast.start();
+    fast.tick();
+    CHECK(fast.currentStepId() == "b" && !fast.alreadyDone());
+}
+
 // "host" goals and "host.run" actions are answered by the application that embeds the engine.
 static void hostTests() {
     struct HostSim : SimEditor {
@@ -293,6 +329,7 @@ int main() {
     profileTests();
     simTests();
     hostTests();
+    alreadyDoneTests();
     std::cout << g_passed << " checks passed, " << g_failed << " failed\n";
     return g_failed == 0 ? 0 : 1;
 }

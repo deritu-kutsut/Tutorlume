@@ -99,6 +99,7 @@ void Runtime::post(Event event) {
 
 void Runtime::finish(SessionState state, const std::string& text) {
     session_ = state;
+    alreadyDone_ = false;
     if (current_ >= 0) emit({UiCommand::Kind::ClearHighlight, tutorial_.steps[static_cast<size_t>(current_)].id, "", "", 0, 0});
     emit({state == SessionState::Completed ? UiCommand::Kind::TutorialCompleted : UiCommand::Kind::TutorialFailed, "", text, "", 0, 0});
 }
@@ -121,7 +122,7 @@ void Runtime::requiredCapabilities(const Condition& c, std::set<std::string>& ou
     for (const auto& child : c.children) requiredCapabilities(child, out);
 }
 
-void Runtime::enter(int index) {
+void Runtime::enter(int index, bool fresh) {
     if (index < 0 || static_cast<size_t>(index) >= tutorial_.steps.size()) {
         finish(SessionState::Completed, tutorial_.title);
         return;
@@ -140,6 +141,7 @@ void Runtime::enter(int index) {
     states_[static_cast<size_t>(index)] = StepState::WaitingForDetection;
     history_ = {};
     pending_ = -1;
+    alreadyDone_ = false;
     const Step& step = tutorial_.steps[static_cast<size_t>(index)];
 
     // Capability negotiation: a step that cannot be detected here falls back to manual confirmation.
@@ -159,6 +161,14 @@ void Runtime::enter(int index) {
     }
     if (!step.hint.empty() && profile_.showHints) emit({UiCommand::Kind::Hint, step.id, step.hint, "", 0, 0});
     if (manualFallback_) emit({UiCommand::Kind::Notice, step.id, tutorial_.messages.manualFallback, "", 0, 0});
+
+    // A goal that already holds before the learner did anything here (the project, or an earlier tutorial, did it) does not
+    // complete the step unseen: the step waits for step.confirm. The event history is still empty at this point, so only
+    // state counts; events that arrive after the step was shown still complete it as usual.
+    if (fresh && tutorial_.onAlreadyDone == OnAlreadyDone::Confirm && !manualFallback_ && step.goal && evaluate(*step.goal)) {
+        alreadyDone_ = true;
+        emit({UiCommand::Kind::Notice, step.id, tutorial_.messages.alreadyDone, "", 0, 0});
+    }
 }
 
 // ---- Detection -----------------------------------------------------------------------------------
@@ -216,7 +226,7 @@ bool Runtime::evaluate(const Condition& c) {
 
 bool Runtime::goalSatisfied() {
     const Step& step = tutorial_.steps[static_cast<size_t>(current_)];
-    if (!step.goal || manualFallback_) return history_.confirmed;
+    if (!step.goal || manualFallback_ || alreadyDone_) return history_.confirmed;
     return evaluate(*step.goal);
 }
 
@@ -300,6 +310,15 @@ ActionOutcome Runtime::showMe() {
 ActionOutcome Runtime::doItForMe() {
     if (session_ != SessionState::Running || current_ < 0) return ActionOutcome::Denied;
     const Step& step = tutorial_.steps[static_cast<size_t>(current_)];
+    if (alreadyDone_ && step.goal) {
+        // Nothing is left to do, so this completes the step like Confirm step. If the work was undone meanwhile, the step
+        // goes back to normal detection and the actions run.
+        if (evaluate(*step.goal)) {
+            history_.confirmed = true;
+            return ActionOutcome::Executed;
+        }
+        alreadyDone_ = false;
+    }
     if (step.doIt.empty() || support("actions.execute") == Support::Unsupported) {
         emit({UiCommand::Kind::Notice, step.id, tutorial_.messages.manualOnly, "", 0, 0});
         return ActionOutcome::Unsupported;
@@ -337,6 +356,7 @@ json::Value Runtime::save() const {
     v.set("tutorialVersion", tutorial_.version);
     v.set("session", toString(session_));
     v.set("currentStep", currentStepId());
+    v.set("alreadyDone", alreadyDone_);
     json::Value steps = json::Value::object();
     for (size_t i = 0; i < tutorial_.steps.size(); ++i) steps.set(tutorial_.steps[i].id, toString(states_[i]));
     v.set("steps", steps);
@@ -365,6 +385,7 @@ bool Runtime::restore(const json::Value& state) {
     queue_.clear();
     outbox_.clear();
     pending_ = -1;
+    alreadyDone_ = false;
     states_ = loaded;
     if (session == "completed") {
         session_ = SessionState::Completed;
@@ -381,7 +402,15 @@ bool Runtime::restore(const json::Value& state) {
         return true;
     }
     session_ = SessionState::Running;
-    enter(current); // re-enter: the goal is re-checked against the real editor state, never trusted from disk
+    // Re-enter: the goal is re-checked against the real editor state, never trusted from disk. The learner already saw this
+    // step, so a goal that holds now completes it; a step that was waiting as already done keeps waiting for step.confirm.
+    enter(current, false);
+    const json::Value* alreadyDone = state.find("alreadyDone");
+    if (alreadyDone && alreadyDone->asBool() && session_ == SessionState::Running && current_ == current && !manualFallback_ &&
+        tutorial_.onAlreadyDone == OnAlreadyDone::Confirm && tutorial_.steps[static_cast<size_t>(current)].goal) {
+        alreadyDone_ = true;
+        emit({UiCommand::Kind::Notice, tutorial_.steps[static_cast<size_t>(current)].id, tutorial_.messages.alreadyDone, "", 0, 0});
+    }
     return true;
 }
 
@@ -391,6 +420,7 @@ json::Value Runtime::snapshot() const {
     v.set("step", currentStepId());
     v.set("stepState", toString(currentStepState()));
     v.set("manualFallback", manualFallback_);
+    v.set("alreadyDone", alreadyDone_);
     v.set("awaitingConfirmation", awaitingConfirmation());
     json::Value steps = json::Value::object();
     for (size_t i = 0; i < tutorial_.steps.size(); ++i) steps.set(tutorial_.steps[i].id, toString(states_[i]));

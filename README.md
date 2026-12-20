@@ -2,7 +2,7 @@
 
 Free, MIT licensed framework for **interactive in-editor tutorials** (GDTour style) that run in several engines from one declarative JSON file: step-by-step guidance, detection of what the learner does, **Show me**, **Do it for me**, branching and saved progress.
 
-> Status: **0.1.0.** The engine core, JSON Schema, C ABI, simulated editor and conformance vectors are done and tested. Editor hosts (Unity, Godot, JasperEngine, Roblox Studio, Unreal, Mine-imator) and the authoring tool are built but verified to different degrees: see [docs/MILESTONES.md](docs/MILESTONES.md).
+> Status: **0.2.0.** The engine core, JSON Schema, C ABI, simulated editor and conformance vectors are done and tested. Editor hosts (Unity, Godot, JasperEngine, Roblox Studio, Unreal, Mine-imator) and the authoring tool are built but verified to different degrees: see [docs/MILESTONES.md](docs/MILESTONES.md).
 
 ## A tutorial in 30 seconds
 ```json
@@ -24,7 +24,10 @@ ctest --test-dir build --output-on-failure
 ```
 On Windows with Visual Studio Build Tools, `powershell -NoProfile -File build.ps1` sets up the environment and does all three.
 
-Three suites run: unit tests (JSON, loader, runtime, schema consistency), 20 conformance vectors, and a C ABI test with a host written in plain C.
+Three suites run: unit tests (JSON, loader, runtime, schema consistency), 24 conformance vectors, and a C ABI test with a host written in plain C.
+
+## Changes in 0.2.0
+A step whose goal already holds when it is shown (the project, or an earlier tutorial, already did it) no longer completes unseen: it is shown with the notice "Already done in your project. Read this step, then press Confirm step to continue." and waits for **Confirm step**. Set `"onAlreadyDone": "advance"` at the top of a tutorial to keep the 0.1 behaviour. Details: [Core contracts](docs/CORE_CONTRACTS.md#steps-that-are-already-done-core-02).
 
 ## Using the core from C++
 ```cpp

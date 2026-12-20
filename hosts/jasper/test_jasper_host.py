@@ -74,6 +74,23 @@ def main():
     assert player["components"]["rigidbody"] == {"mass": 2, "automaticMass": False, "type": "dynamic"}, player
     session.close()
 
+    # A step whose goal already holds when it is shown is not skipped unseen: the terminal prints the notice and the
+    # step waits for "c" (Confirm step).
+    ready = FakeJasper()
+    ready.entities[1000] = {"name": "Player", "components": {"transform": {}}}
+    again = Session(text, JasperAdapter(ready))
+    again.start()
+    shown = again.tick()
+    notices = [c["text"] for c in shown if c["kind"] == "notice"]
+    assert notices == ["Already done in your project. Read this step, then press Confirm step to continue."], shown
+    assert again.snapshot()["step"] == "create-object" and again.snapshot()["alreadyDone"] is True
+    again.tick()
+    assert again.snapshot()["step"] == "create-object", "it waits"
+    again.confirm_step()
+    again.tick()
+    assert again.snapshot()["steps"]["create-object"] == "completed" and again.snapshot()["step"] == "select-object"
+    again.close()
+
     # Language and level: the CLI options pick a table, apply the level and silence hints.
     # The test-only pseudo-locale (en-XA) tables live in tests/fixtures: English marked with a "[XA] " prefix.
     parser = argparse.ArgumentParser()

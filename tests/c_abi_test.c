@@ -53,7 +53,7 @@ int main(int argc, char** argv) {
     free(text);
     CHECK(rt != NULL, "the example tutorial loads");
     if (!rt) return 1;
-    CHECK(strcmp(rte_version(), "0.1.0") == 0, "version");
+    CHECK(strcmp(rte_version(), "0.2.0") == 0, "version");
     CHECK(rte_set_profile(rt, "{\"level\":\"advanced\",\"showHints\":false}") == 1, "profile accepted");
     CHECK(rte_set_profile(rt, "{\"level\":\"expert\"}") == 0, "unknown level refused");
     CHECK(rte_localize(rt, "{\"schemaVersion\":\"1.0\",\"kind\":\"strings\",\"tutorialId\":\"first-object\",\"locale\":\"en-XA\",\"steps\":{\"create-object\":{\"title\":\"[XA] Create Player\"}}}") == 1, "strings applied");

@@ -12,7 +12,31 @@
   },
   "steps": [
     {
-      "op": "start"
+      "op": "start",
+      "expect": {
+        "step": "create-object",
+        "alreadyDone": true
+      }
+    },
+    {
+      "op": "save_restore",
+      "expect": {
+        "session": "running",
+        "step": "create-object",
+        "stepState": "waiting_for_detection",
+        "alreadyDone": true,
+        "notice": "Already done in your project. Read this step, then press Confirm step to continue."
+      }
+    },
+    {
+      "op": "step_confirm",
+      "expect": {
+        "step": "select-object",
+        "alreadyDone": false,
+        "steps": {
+          "create-object": "completed"
+        }
+      }
     },
     {
       "op": "sim.select",

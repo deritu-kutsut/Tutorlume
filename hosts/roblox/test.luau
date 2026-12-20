@@ -54,6 +54,11 @@ check(picked[1] == players[1], "Player is selected")
 -- Persistence: a finished tutorial is not offered as running again; restart clears the saved state.
 controller:restart()
 check(controller.view.running and not controller.view.completed, "restart runs again")
+-- Player already exists, so the first step is shown with the notice and waits for Confirm step (shown while running).
+check(controller.view.title == "Create a part named Player" and controller.runtime.alreadyDone
+	and controller.view.notice == controller.runtime.tutorial.messages.alreadyDone, "a step already done shows the notice and waits")
+controller:confirmStep()
+check(controller.runtime:snapshot().steps["create-part"] == "completed" and controller.view.title ~= "Create a part named Player", "Confirm step completes it")
 
 -- Ambiguity is never guessed.
 local twin = Instance.new("Part") twin.Name = "Player" twin.Parent = workspace

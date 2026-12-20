@@ -15,11 +15,24 @@
       "op": "start",
       "expect": {
         "session": "running",
-        "step": "select-object",
+        "step": "create-object",
         "stepState": "waiting_for_detection",
+        "alreadyDone": true,
         "commands": [
           "step_shown",
           "highlight",
+          "notice"
+        ]
+      }
+    },
+    {
+      "op": "step_confirm",
+      "expect": {
+        "step": "select-object",
+        "stepState": "waiting_for_detection",
+        "alreadyDone": false,
+        "commands": [
+          "step_completed",
           "step_shown",
           "highlight"
         ]

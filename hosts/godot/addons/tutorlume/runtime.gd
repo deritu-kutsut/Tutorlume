@@ -13,6 +13,8 @@ var session := "idle"
 var profile := {"level": "beginner", "showHints": true}
 var current := -1
 var manual_fallback := false
+## The current step's goal already held when it was shown, so it waits for step.confirm (see onAlreadyDone).
+var already_done := false
 var policy := {"autoMaxRisk": 2, "maxQueuedEvents": 1024, "maxTransitions": 10000}
 
 var _states: Array = []
@@ -142,6 +144,13 @@ func do_it() -> String:
 	if session != "running" or current < 0:
 		return "denied"
 	var step: Dictionary = tutorial.steps[current]
+	if already_done and not step.goal.is_empty():
+		# Nothing is left to do, so this completes the step like Confirm step. If the work was undone meanwhile, the
+		# step goes back to normal detection and the actions run.
+		if _evaluate(step.goal):
+			_history.confirmed = true
+			return "executed"
+		already_done = false
 	if step.doIt.is_empty() or _support("actions.execute") == "unsupported":
 		_emit("notice", step.id, tutorial.messages.manualOnly)
 		return "unsupported"
@@ -170,7 +179,8 @@ func skip() -> void:
 
 func save() -> Dictionary:
 	return {"format": "tutorlume.tutorial.state", "version": 1, "tutorialId": tutorial.id,
-		"tutorialVersion": tutorial.version, "session": session, "currentStep": _step_id(), "steps": _step_table()}
+		"tutorialVersion": tutorial.version, "session": session, "currentStep": _step_id(), "alreadyDone": already_done,
+		"steps": _step_table()}
 
 
 func restore(state: Variant) -> bool:
@@ -187,6 +197,7 @@ func restore(state: Variant) -> bool:
 	_queue = []
 	_outbox = []
 	_pending = -1
+	already_done = false
 	if state.get("session") == "completed":
 		session = "completed"
 		current = -1
@@ -200,13 +211,20 @@ func restore(state: Variant) -> bool:
 		_enter(first)
 		return true
 	session = "running"
-	_enter(index)  # the goal is re-checked against the real editor, never trusted from disk
+	# The goal is re-checked against the real editor, never trusted from disk. The learner already saw this step, so a
+	# goal that holds now completes it; a step that was waiting as already done keeps waiting for step.confirm.
+	_enter(index, false)
+	if state.get("alreadyDone") == true and session == "running" and current == index and not manual_fallback \
+			and tutorial.get("onAlreadyDone", "confirm") != "advance" and not tutorial.steps[index].goal.is_empty():
+		already_done = true
+		_emit("notice", tutorial.steps[index].id, tutorial.messages.alreadyDone)
 	return true
 
 
 func snapshot() -> Dictionary:
 	return {"session": session, "step": _step_id(), "stepState": _states[current] if current >= 0 else "pending",
-		"manualFallback": manual_fallback, "awaitingConfirmation": _pending >= 0, "steps": _step_table()}
+		"manualFallback": manual_fallback, "alreadyDone": already_done, "awaitingConfirmation": _pending >= 0,
+		"steps": _step_table()}
 
 
 func _step_table() -> Dictionary:
@@ -244,6 +262,7 @@ func _emit(kind: String, step_id: String, text: String = "", element: String = "
 
 func _finish(state: String, text: String) -> void:
 	session = state
+	already_done = false
 	if current >= 0:
 		_emit("clear_highlight", tutorial.steps[current].id)
 	_emit("tutorial_completed" if state == "completed" else "tutorial_failed", "", text)
@@ -265,7 +284,8 @@ func _required(c: Dictionary, out: Dictionary) -> void:
 		_required(child, out)
 
 
-func _enter(index: int) -> void:
+## fresh = false only when restoring a step the learner already saw.
+func _enter(index: int, fresh: bool = true) -> void:
 	var steps: Array = tutorial.steps
 	if index < 0 or index >= steps.size():
 		_finish("completed", tutorial.title)
@@ -284,6 +304,7 @@ func _enter(index: int) -> void:
 	_states[index] = "waiting_for_detection"
 	_history = {"events": [], "actions": {}, "confirmed": false}
 	_pending = -1
+	already_done = false
 	if adapter.has_method("step_entered"):
 		adapter.step_entered()  # before the goal is first checked
 	var needed := {}
@@ -305,6 +326,13 @@ func _enter(index: int) -> void:
 		_emit("hint", step.id, step.hint)
 	if manual_fallback:
 		_emit("notice", step.id, "This editor cannot verify this step automatically. Confirm it when you are done.")
+	# A goal that already holds before the learner did anything here (the project, or an earlier tutorial, did it) does
+	# not complete the step unseen: it waits for step.confirm. The event history is still empty, so only state counts;
+	# events and changes after the step was shown complete it as usual.
+	if fresh and tutorial.get("onAlreadyDone", "confirm") != "advance" and not manual_fallback and not step.goal.is_empty() \
+			and _evaluate(step.goal):
+		already_done = true
+		_emit("notice", step.id, tutorial.messages.alreadyDone)
 
 
 func _resolve(c: Dictionary) -> Dictionary:
@@ -393,7 +421,7 @@ func _advance_from(index: int) -> void:
 
 func _goal_satisfied() -> bool:
 	var step: Dictionary = tutorial.steps[current]
-	if step.goal.is_empty() or manual_fallback:
+	if step.goal.is_empty() or manual_fallback or already_done:
 		return _history.confirmed
 	return _evaluate(step.goal)
 

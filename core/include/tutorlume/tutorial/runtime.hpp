@@ -94,6 +94,8 @@ public:
     StepState stepState(const std::string& stepId) const;
     StepState currentStepState() const { return current_ >= 0 ? states_[static_cast<size_t>(current_)] : StepState::Pending; }
     bool manualFallback() const { return manualFallback_; }
+    // The current step's goal already held when it was shown, so it waits for step.confirm (see onAlreadyDone).
+    bool alreadyDone() const { return alreadyDone_; }
     bool awaitingConfirmation() const { return pending_ >= 0; }
     Diagnostics& diagnostics() { return diagnostics_; }
 
@@ -116,7 +118,7 @@ private:
     };
 
     Support support(const std::string& capability) const;
-    void enter(int index);
+    void enter(int index, bool fresh = true); // fresh = false only when restoring a step the learner already saw
     void settle();
     void advanceFrom(int index);
     void finish(SessionState state, const std::string& text);
@@ -137,6 +139,7 @@ private:
     std::vector<StepState> states_;
     int current_ = -1;
     bool manualFallback_ = false;
+    bool alreadyDone_ = false;
     History history_;
     std::deque<Event> queue_;
     std::vector<UiCommand> outbox_;

@@ -167,7 +167,10 @@
     const el = $("inspector"); el.innerHTML = "";
     const d = state.doc;
     if (state.locale) el.append(translationEditor());
-    el.append(h("h2", {}, "Tutorial"), text(d, "id", "id", { onInput: () => { loadLayout(); for (const t of Object.values(state.strings)) t.tutorialId = d.id; } }), text(d, "title", "title"), text(d, "version", "version"), text(d, "description", "description", { multiline: true }));
+    el.append(h("h2", {}, "Tutorial"), text(d, "id", "id", { onInput: () => { loadLayout(); for (const t of Object.values(state.strings)) t.tutorialId = d.id; } }), text(d, "title", "title"), text(d, "version", "version"), text(d, "description", "description", { multiline: true }),
+      h("label", {}, "when a step is already done"),
+      select(d.onAlreadyDone || "confirm", M.ON_ALREADY_DONE, (v) => { if (v === "confirm") delete d.onAlreadyDone; else d.onAlreadyDone = v; touch(); }),
+      h("p", { style: "color:var(--dim);font-size:11px;margin:4px 0" }, "confirm: a step whose goal already holds when it is shown waits for Confirm step. advance: it completes at once, unseen."));
     const step = d.steps.find((s) => s.id === state.sel);
     if (!step) { el.append(h("p", { style: "color:var(--dim)" }, "Select a step in the graph.")); return; }
     const idx = d.steps.indexOf(step);

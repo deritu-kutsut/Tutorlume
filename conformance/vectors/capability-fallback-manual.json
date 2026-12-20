@@ -17,6 +17,14 @@
     {
       "op": "start",
       "expect": {
+        "step": "create-object",
+        "alreadyDone": true,
+        "notice": "Already done in your project. Read this step, then press Confirm step to continue."
+      }
+    },
+    {
+      "op": "step_confirm",
+      "expect": {
         "step": "select-object",
         "manualFallback": true,
         "diagnostics": [

@@ -10,14 +10,14 @@ the repository is English only, and the host tests use the test-only pseudo-loca
 ```json
 { "schemaVersion": "1.0", "kind": "strings", "tutorialId": "first-object", "locale": "en-XA",
   "title": "[XA] ...", "description": "[XA] ...",
-  "messages": { "manualFallback": "[XA] ...", "manualOnly": "[XA] ...", "actionCancelled": "[XA] ...", "actionFailed": "[XA] ...", "endlessLoop": "[XA] ..." },
+  "messages": { "manualFallback": "[XA] ...", "manualOnly": "[XA] ...", "actionCancelled": "[XA] ...", "actionFailed": "[XA] ...", "endlessLoop": "[XA] ...", "alreadyDone": "[XA] ..." },
   "steps": { "create-object": { "title": "[XA] ...", "description": "[XA] ...", "hint": "[XA] ..." } } }
 ```
 
 - Only text is localized. Ids, goals, actions and branches are shared, so every language behaves identically.
 - Missing texts keep the tutorial's own (default-language) text. The core reports `l10n.untranslated_step` (info) per step without a translation and `l10n.unknown_step` (warning) for ids that do not exist.
 - A table for another tutorial is refused (`l10n.wrong_tutorial`) and changes nothing.
-- `messages` replaces the texts the runtime itself produces (manual-confirmation notice, cancelled/failed action, endless-loop stop).
+- `messages` replaces the texts the runtime itself produces (manual-confirmation notice, cancelled/failed action, endless-loop stop, and `alreadyDone`: the notice of a step that was already done when it was shown).
 
 C ABI: `rte_localize(runtime, json)`. Locale negotiation, `rte_choose_locale(runtime, requested, availableJson, fallback)`:
 exact match, then the same language (`pt-BR` -> `pt`), then any variant of the language (`pt` -> `pt-BR`), then the fallback; case and `_`/`-` are ignored.

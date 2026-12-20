@@ -10,7 +10,7 @@
 
 namespace tutorlume::tutorial {
 
-inline constexpr const char* kCoreVersion = "0.1.0";
+inline constexpr const char* kCoreVersion = "0.2.0";
 inline constexpr const char* kSchemaVersion = "1.0";
 
 // ---- Diagnostics ---------------------------------------------------------------------------------
@@ -129,6 +129,13 @@ struct Messages {
     std::string actionCancelled = "Automatic action cancelled.";
     std::string actionFailed = "The automatic action failed:";
     std::string endlessLoop = "The tutorial was stopped because it never ends.";
+    std::string alreadyDone = "Already done in your project. Read this step, then press Confirm step to continue.";
+};
+
+// What a step does when its goal already holds the moment it is shown (see docs/CORE_CONTRACTS.md).
+enum class OnAlreadyDone {
+    Confirm, // show it with the alreadyDone notice and wait for step.confirm (default)
+    Advance  // complete it at once, as cores before 0.2 did
 };
 
 struct Step {
@@ -159,6 +166,7 @@ struct Tutorial {
     std::string version;
     std::vector<Step> steps;
     Messages messages;
+    OnAlreadyDone onAlreadyDone = OnAlreadyDone::Confirm;
 
     int indexOf(std::string_view stepId) const {
         for (size_t i = 0; i < steps.size(); ++i) if (steps[i].id == stepId) return static_cast<int>(i);

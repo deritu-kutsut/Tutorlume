@@ -1,7 +1,7 @@
 # Roblox Studio host
 
 A Studio plugin that runs Tutorlume tutorials in a dock widget. The core is the Luau port in `ports/luau` (it passes the
-same 20 conformance vectors as the C++ core).
+same 24 conformance vectors as the C++ core).
 
 Build and install:
 ```

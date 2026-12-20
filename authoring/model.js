@@ -30,7 +30,9 @@
     "not": ["condition"],
   };
   const LEVELS = ["beginner", "intermediate", "advanced"];
-  const MESSAGE_KEYS = ["manualFallback", "manualOnly", "actionCancelled", "actionFailed", "endlessLoop"];
+  const MESSAGE_KEYS = ["manualFallback", "manualOnly", "actionCancelled", "actionFailed", "endlessLoop", "alreadyDone"];
+  // What a step does when its goal already holds the moment it is shown; "confirm" is the default.
+  const ON_ALREADY_DONE = ["confirm", "advance"];
   const STEP_TEXTS = ["title", "description", "hint"];
   const STEP_KEYS = ["id", "title", "description", "hint", "highlight", "requires", "goal", "show", "doIt", "next", "levels"];
   const ID_RE = /^[a-z0-9][a-z0-9._-]*$/;
@@ -136,7 +138,7 @@
     };
 
     if (!isObj(doc)) return [{ code: "definition.wrong_type", severity: "error", path: "", message: "the tutorial document must be an object" }];
-    keys(doc, "", ["$schema", "schemaVersion", "id", "title", "description", "version", "steps"]);
+    keys(doc, "", ["$schema", "schemaVersion", "id", "title", "description", "version", "onAlreadyDone", "steps"]);
     const sv = str(doc, "schemaVersion", "", true);
     if (sv !== null && sv !== "1.0") err("definition.schema_version", "/schemaVersion", `unsupported schemaVersion '${sv}'`);
     const id = str(doc, "id", "", true);
@@ -144,6 +146,8 @@
     str(doc, "title", "", true);
     str(doc, "description", "", false);
     str(doc, "version", "", false);
+    const onDone = str(doc, "onAlreadyDone", "", false);
+    if (onDone !== null && !ON_ALREADY_DONE.includes(onDone)) err("definition.invalid_value", "/onAlreadyDone", "'onAlreadyDone' must be confirm or advance");
     if (!Array.isArray(doc.steps) || doc.steps.length === 0) {
       err("definition.missing_property", "/steps", "'steps' must be a non-empty array");
       return out;
@@ -234,6 +238,7 @@
   function clean(doc) {
     const copy = JSON.parse(JSON.stringify(doc));
     for (const k of ["description", "version"]) if (copy[k] === "") delete copy[k];
+    if (copy.onAlreadyDone !== undefined && Array.isArray(copy.steps)) { const steps = copy.steps; delete copy.steps; copy.steps = steps; } // keep steps last
     for (const s of copy.steps || []) {
       for (const k of ["description", "hint", "highlight"]) if (s[k] === "") delete s[k];
       for (const k of ["requires", "show", "doIt", "levels"]) if (Array.isArray(s[k]) && s[k].length === 0) delete s[k];
@@ -384,7 +389,7 @@
     return { schemaVersion: "1.0", kind: "ui", locale: table.locale, strings };
   }
 
-  const api = { UI_ENGLISH, LOCALE_PATTERN, newUi, validateUi, cleanUi, LEVELS, MESSAGE_KEYS, newStrings, validateStrings, setStepText, setTopText, translationProgress, cleanStrings, CATALOG, CAPABILITIES, CONDITIONS, newTutorial, newStep, newCondition, newAction, validate, edges, renameStep, removeStep, clean };
+  const api = { ON_ALREADY_DONE, UI_ENGLISH, LOCALE_PATTERN, newUi, validateUi, cleanUi, LEVELS, MESSAGE_KEYS, newStrings, validateStrings, setStepText, setTopText, translationProgress, cleanStrings, CATALOG, CAPABILITIES, CONDITIONS, newTutorial, newStep, newCondition, newAction, validate, edges, renameStep, removeStep, clean };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.TutorlumeModel = api;
 })(typeof self !== "undefined" ? self : this);

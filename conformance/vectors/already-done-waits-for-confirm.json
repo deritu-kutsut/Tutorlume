@@ -1,0 +1,197 @@
+{
+  "name": "already-done-waits-for-confirm",
+  "description": "A step whose goal already holds when it is shown is not completed unseen: it shows the alreadyDone notice and waits for Confirm step (kept by save and restore), then completes and follows its branches. Show me still works, and Do it for me completes it without running its actions again.",
+  "tutorial": {
+    "schemaVersion": "1.0",
+    "id": "already",
+    "title": "Already done",
+    "steps": [
+      {
+        "id": "make",
+        "title": "Make a crate",
+        "highlight": "editor.hierarchy",
+        "goal": {
+          "type": "object-exists",
+          "object": {
+            "name": "Crate"
+          }
+        },
+        "next": [
+          {
+            "when": {
+              "type": "object-exists",
+              "object": {
+                "name": "Crate"
+              }
+            },
+            "goto": "light"
+          }
+        ]
+      },
+      {
+        "id": "unreached",
+        "title": "Never shown",
+        "goal": {
+          "type": "manual"
+        }
+      },
+      {
+        "id": "light",
+        "title": "Give it a light",
+        "goal": {
+          "type": "component-exists",
+          "object": {
+            "name": "Crate"
+          },
+          "component": "Light"
+        },
+        "doIt": [
+          {
+            "action": "editor.add_component",
+            "args": {
+              "object": {
+                "name": "Crate"
+              },
+              "component": "Light"
+            }
+          }
+        ]
+      },
+      {
+        "id": "pick",
+        "title": "Select the crate",
+        "goal": {
+          "type": "selection-matches",
+          "object": {
+            "name": "Crate"
+          }
+        }
+      },
+      {
+        "id": "end",
+        "title": "Done",
+        "goal": {
+          "type": "manual"
+        }
+      }
+    ]
+  },
+  "sim": {
+    "objects": [
+      {
+        "name": "Crate",
+        "type": "GameObject",
+        "components": [
+          "Transform",
+          "Light"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "op": "start",
+      "expect": {
+        "session": "running",
+        "step": "make",
+        "stepState": "waiting_for_detection",
+        "alreadyDone": true,
+        "stepText": "Make a crate",
+        "notice": "Already done in your project. Read this step, then press Confirm step to continue.",
+        "commands": [
+          "step_shown",
+          "highlight",
+          "notice"
+        ]
+      }
+    },
+    {
+      "op": "tick",
+      "expect": {
+        "step": "make",
+        "alreadyDone": true
+      }
+    },
+    {
+      "op": "show_me",
+      "expect": {
+        "outcome": "executed",
+        "step": "make",
+        "alreadyDone": true,
+        "commands": [
+          "highlight"
+        ]
+      }
+    },
+    {
+      "op": "save_restore",
+      "expect": {
+        "step": "make",
+        "stepState": "waiting_for_detection",
+        "alreadyDone": true,
+        "notice": "Already done in your project. Read this step, then press Confirm step to continue.",
+        "commands": [
+          "step_shown",
+          "notice"
+        ]
+      }
+    },
+    {
+      "op": "step_confirm",
+      "expect": {
+        "step": "light",
+        "alreadyDone": true,
+        "notice": "Already done in your project. Read this step, then press Confirm step to continue.",
+        "steps": {
+          "make": "completed",
+          "unreached": "pending",
+          "light": "waiting_for_detection"
+        },
+        "commands": [
+          "step_completed",
+          "step_shown",
+          "notice"
+        ]
+      }
+    },
+    {
+      "op": "do_it",
+      "expect": {
+        "outcome": "executed",
+        "step": "pick",
+        "alreadyDone": false,
+        "notice": "",
+        "steps": {
+          "light": "completed"
+        },
+        "commands": [
+          "step_completed",
+          "step_shown"
+        ]
+      }
+    },
+    {
+      "op": "sim.select",
+      "name": "Crate",
+      "expect": {
+        "step": "end",
+        "steps": {
+          "pick": "completed"
+        }
+      }
+    },
+    {
+      "op": "step_confirm",
+      "expect": {
+        "session": "completed",
+        "steps": {
+          "make": "completed",
+          "unreached": "pending",
+          "light": "completed",
+          "pick": "completed",
+          "end": "completed"
+        }
+      }
+    }
+  ]
+}

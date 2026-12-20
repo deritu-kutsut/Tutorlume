@@ -1,0 +1,90 @@
+{
+  "name": "already-done-is-decided-on-entry",
+  "description": "Already done is decided from the editor state when the step is shown. One learner action that makes two state goals true at once completes the shown step and shows the next one as already done, even when that action's later events are still queued; the notice text comes from the string table.",
+  "tutorial": {
+    "schemaVersion": "1.0",
+    "id": "entry",
+    "title": "Entry",
+    "steps": [
+      {
+        "id": "make",
+        "title": "Make a crate",
+        "goal": {
+          "type": "object-exists",
+          "object": {
+            "name": "Crate"
+          }
+        }
+      },
+      {
+        "id": "pick",
+        "title": "Select the crate",
+        "goal": {
+          "type": "selection-matches",
+          "object": {
+            "name": "Crate"
+          }
+        }
+      },
+      {
+        "id": "end",
+        "title": "Done",
+        "goal": {
+          "type": "manual"
+        }
+      }
+    ]
+  },
+  "strings": {
+    "schemaVersion": "1.0",
+    "kind": "strings",
+    "tutorialId": "entry",
+    "locale": "en-XA",
+    "messages": {
+      "alreadyDone": "[XA] Already done."
+    }
+  },
+  "sim": {
+    "objects": []
+  },
+  "steps": [
+    {
+      "op": "start",
+      "expect": {
+        "step": "make",
+        "alreadyDone": false
+      }
+    },
+    {
+      "op": "sim.create",
+      "name": "Crate",
+      "hold": true
+    },
+    {
+      "op": "sim.select",
+      "name": "Crate",
+      "hold": true
+    },
+    {
+      "op": "flush",
+      "expect": {
+        "step": "pick",
+        "alreadyDone": true,
+        "notice": "[XA] Already done.",
+        "steps": {
+          "make": "completed"
+        }
+      }
+    },
+    {
+      "op": "step_confirm",
+      "expect": {
+        "step": "end",
+        "alreadyDone": false,
+        "steps": {
+          "pick": "completed"
+        }
+      }
+    }
+  ]
+}

@@ -81,6 +81,16 @@ func _run() -> void:
 	_walk(panel)
 	_check("example tutorial completes (%s %s)" % [panel.view.progress, panel.view.notice], panel.view.completed)
 
+	# Started again on a scene where Player already exists: the first step is shown with the notice and waits.
+	panel.open_file("res://addons/tutorlume/tutorials/first-object.tutorial.json")
+	var confirm: Button = panel._actions.get_children().filter(func(b): return b.text == "Confirm step")[0]
+	panel.pump()
+	_check("a step already done is shown with the notice", panel.view.progress == "Step 1 of 5"
+		and panel.view.notice == panel.runtime.tutorial.messages.alreadyDone and panel.runtime.already_done)
+	_check("the Confirm step button is shown for it", confirm.visible)
+	panel.confirm_step()
+	_check("Confirm step completes it", panel.view.progress == "Step 2 of 5" and panel.runtime.snapshot().steps["create-object"] == "completed")
+
 	_check("a registered tool's tutorial is listed and runs", panel.open_file("user://tool_tutorials/tool.tutorial.json"))
 	_walk(panel)
 	_check("its host goal completes", panel.view.completed)

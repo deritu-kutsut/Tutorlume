@@ -268,7 +268,7 @@ struct Loader {
 
     std::optional<Tutorial> tutorial(const Value& doc) {
         if (!doc.isObject()) { diag.error("definition.wrong_type", "", "the tutorial document must be an object"); return std::nullopt; }
-        checkKeys(doc, "", {"$schema", "schemaVersion", "id", "title", "description", "version", "steps"});
+        checkKeys(doc, "", {"$schema", "schemaVersion", "id", "title", "description", "version", "onAlreadyDone", "steps"});
         Tutorial t;
         if (requireString(doc, "schemaVersion", "", t.schemaVersion) && t.schemaVersion != kSchemaVersion) {
             diag.error("definition.schema_version", "/schemaVersion", "unsupported schemaVersion '" + t.schemaVersion + "' (this core reads " + kSchemaVersion + ")");
@@ -277,6 +277,11 @@ struct Loader {
         requireString(doc, "title", "", t.title);
         requireString(doc, "description", "", t.description, false);
         requireString(doc, "version", "", t.version, false);
+        std::string onAlreadyDone;
+        if (requireString(doc, "onAlreadyDone", "", onAlreadyDone, false)) {
+            if (onAlreadyDone == "advance") t.onAlreadyDone = OnAlreadyDone::Advance;
+            else if (onAlreadyDone != "confirm") diag.error("definition.invalid_value", "/onAlreadyDone", "'onAlreadyDone' must be confirm or advance");
+        }
         const Value* steps = doc.find("steps");
         if (!steps || !steps->isArray() || steps->items().empty()) {
             diag.error("definition.missing_property", "/steps", "'steps' must be a non-empty array");

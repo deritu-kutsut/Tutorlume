@@ -10,7 +10,8 @@
     "manualOnly": "[XA] This step has to be done by hand.",
     "actionCancelled": "[XA] Automatic action cancelled.",
     "actionFailed": "[XA] The automatic action failed:",
-    "endlessLoop": "[XA] The tutorial stopped because it never ends."
+    "endlessLoop": "[XA] The tutorial stopped because it never ends.",
+    "alreadyDone": "[XA] Already done in your project. Read this step, then press Confirm step to continue."
   },
   "steps": {
     "create-object": { "title": "[XA] Create an object named Player", "description": "[XA] Create a new empty object in the hierarchy and name it Player." },

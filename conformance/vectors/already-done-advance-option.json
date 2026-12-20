@@ -1,0 +1,90 @@
+{
+  "name": "already-done-advance-option",
+  "description": "With \"onAlreadyDone\": \"advance\" a step whose goal already holds when it is shown completes at once, as before core 0.2.",
+  "tutorial": {
+    "schemaVersion": "1.0",
+    "id": "advance",
+    "title": "Advance",
+    "onAlreadyDone": "advance",
+    "steps": [
+      {
+        "id": "make",
+        "title": "Make a crate",
+        "goal": {
+          "type": "object-exists",
+          "object": {
+            "name": "Crate"
+          }
+        }
+      },
+      {
+        "id": "light",
+        "title": "Give it a light",
+        "goal": {
+          "type": "component-exists",
+          "object": {
+            "name": "Crate"
+          },
+          "component": "Light"
+        }
+      },
+      {
+        "id": "pick",
+        "title": "Select the crate",
+        "goal": {
+          "type": "selection-matches",
+          "object": {
+            "name": "Crate"
+          }
+        }
+      },
+      {
+        "id": "end",
+        "title": "Done",
+        "goal": {
+          "type": "manual"
+        }
+      }
+    ]
+  },
+  "sim": {
+    "objects": [
+      {
+        "name": "Crate",
+        "type": "GameObject",
+        "components": [
+          "Transform",
+          "Light"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "op": "start",
+      "expect": {
+        "step": "pick",
+        "alreadyDone": false,
+        "notice": "",
+        "steps": {
+          "make": "completed",
+          "light": "completed"
+        },
+        "commands": [
+          "step_shown",
+          "step_completed",
+          "step_shown",
+          "step_completed",
+          "step_shown"
+        ]
+      }
+    },
+    {
+      "op": "sim.select",
+      "name": "Crate",
+      "expect": {
+        "step": "end"
+      }
+    }
+  ]
+}

@@ -1,10 +1,11 @@
 {
   "name": "endless-loop-is-stopped",
-  "description": "A branch that loops forever ends in the failed state instead of hanging.",
+  "description": "A branch that loops forever ends in the failed state instead of hanging (steps that are already done advance at once here).",
   "tutorial": {
     "schemaVersion": "1.0",
     "id": "loop",
     "title": "Loop",
+    "onAlreadyDone": "advance",
     "steps": [
       {
         "id": "again",

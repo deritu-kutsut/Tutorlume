@@ -4,7 +4,7 @@
 -- Documents are plain Lua tables (decode JSON with HttpService:JSONDecode or Lune's serde).
 
 local M = {}
-M.VERSION = "0.1.0"
+M.VERSION = "0.2.0"
 M.SCHEMA_VERSION = "1.0"
 
 -- ---- Catalog ----------------------------------------------------------------------------------
@@ -250,13 +250,14 @@ end
 function M.load(doc)
 	local diag = newDiagnostics()
 	if type(doc) ~= "table" then diag.error("definition.wrong_type", "", "the tutorial document must be an object") return nil, diag end
-	checkKeys(diag, doc, "", set({ "$schema", "schemaVersion", "id", "title", "description", "version", "steps" }))
+	checkKeys(diag, doc, "", set({ "$schema", "schemaVersion", "id", "title", "description", "version", "onAlreadyDone", "steps" }))
 	local t = { steps = {}, messages = {
 		manualFallback = "This editor cannot verify this step automatically. Confirm it when you are done.",
 		manualOnly = "This step has to be done by hand.",
 		actionCancelled = "Automatic action cancelled.",
 		actionFailed = "The automatic action failed:",
 		endlessLoop = "The tutorial was stopped because it never ends.",
+		alreadyDone = "Already done in your project. Read this step, then press Confirm step to continue.",
 	} }
 	t.schemaVersion = reqString(diag, doc, "schemaVersion", "", true)
 	if t.schemaVersion and t.schemaVersion ~= M.SCHEMA_VERSION then diag.error("definition.schema_version", "/schemaVersion", "unsupported schemaVersion '" .. t.schemaVersion .. "'") end
@@ -265,6 +266,11 @@ function M.load(doc)
 	t.title = reqString(diag, doc, "title", "", true) or ""
 	t.description = reqString(diag, doc, "description", "", false) or ""
 	t.version = reqString(diag, doc, "version", "", false) or ""
+	-- What a step does when its goal already holds the moment it is shown: "confirm" (default) or "advance".
+	t.onAlreadyDone = reqString(diag, doc, "onAlreadyDone", "", false) or "confirm"
+	if t.onAlreadyDone ~= "confirm" and t.onAlreadyDone ~= "advance" then
+		diag.error("definition.invalid_value", "/onAlreadyDone", "'onAlreadyDone' must be confirm or advance")
+	end
 	if type(doc.steps) ~= "table" or #doc.steps == 0 then
 		diag.error("definition.missing_property", "/steps", "'steps' must be a non-empty array")
 		return nil, diag
@@ -314,6 +320,7 @@ function M.newRuntime(tutorial, adapter, policy)
 	for i = 1, #tutorial.steps do self.states[i] = "pending" end
 	self.current = 0
 	self.manualFallback = false
+	self.alreadyDone = false
 	self.history = { events = {}, actions = {}, confirmed = false }
 	self.queue = {}
 	self.outbox = {}
@@ -352,7 +359,7 @@ function Runtime:localize(strings)
 	set(strings, "title", t, "title", "")
 	set(strings, "description", t, "description", "")
 	if type(strings.messages) == "table" then
-		for _, key in { "manualFallback", "manualOnly", "actionCancelled", "actionFailed", "endlessLoop" } do set(strings.messages, key, t.messages, key, "/messages") end
+		for _, key in { "manualFallback", "manualOnly", "actionCancelled", "actionFailed", "endlessLoop", "alreadyDone" } do set(strings.messages, key, t.messages, key, "/messages") end
 	end
 	local translated = {}
 	if type(strings.steps) == "table" then
@@ -426,6 +433,7 @@ end
 
 function Runtime:finish(state, text)
 	self.session = state
+	self.alreadyDone = false
 	if self.current > 0 then self:emit("clear_highlight", self.tutorial.steps[self.current].id) end
 	self:emit(state == "completed" and "tutorial_completed" or "tutorial_failed", "", text)
 end
@@ -446,7 +454,9 @@ local function requiredCaps(c, out)
 	for _, child in c.children do requiredCaps(child, out) end
 end
 
-function Runtime:enter(index)
+-- fresh = false only when restoring a step the learner already saw.
+function Runtime:enter(index, fresh)
+	if fresh == nil then fresh = true end
 	local steps = self.tutorial.steps
 	if index < 1 or index > #steps then
 		self:finish("completed", self.tutorial.title)
@@ -467,6 +477,7 @@ function Runtime:enter(index)
 	self.states[index] = "waiting_for_detection"
 	self.history = { events = {}, actions = {}, confirmed = false }
 	self.pending = 0
+	self.alreadyDone = false
 	local step = steps[index]
 	local needed = {}
 	for _, c in step.requires do needed[c] = true end
@@ -485,6 +496,12 @@ function Runtime:enter(index)
 	if step.highlight ~= "" and self:support("ui.highlight") ~= "unsupported" then self:emit("highlight", step.id, "", step.highlight) end
 	if step.hint ~= "" and self.profile.showHints then self:emit("hint", step.id, step.hint) end
 	if self.manualFallback then self:emit("notice", step.id, "This editor cannot verify this step automatically. Confirm it when you are done.") end
+	-- A goal that already holds before the learner did anything here does not complete the step unseen: it waits for
+	-- step.confirm. The event history is still empty, so only state counts; later events complete steps as usual.
+	if fresh and self.tutorial.onAlreadyDone ~= "advance" and not self.manualFallback and step.goal and self:evaluate(step.goal) then
+		self.alreadyDone = true
+		self:emit("notice", step.id, self.tutorial.messages.alreadyDone)
+	end
 end
 
 function Runtime:evaluate(c)
@@ -537,7 +554,7 @@ end
 
 function Runtime:goalSatisfied()
 	local step = self.tutorial.steps[self.current]
-	if not step.goal or self.manualFallback then return self.history.confirmed end
+	if not step.goal or self.manualFallback or self.alreadyDone then return self.history.confirmed end
 	return self:evaluate(step.goal)
 end
 
@@ -618,6 +635,15 @@ end
 function Runtime:doItForMe()
 	if self.session ~= "running" or self.current == 0 then return "denied" end
 	local step = self.tutorial.steps[self.current]
+	if self.alreadyDone and step.goal then
+		-- Nothing is left to do, so this completes the step like Confirm step. If the work was undone meanwhile, the step
+		-- goes back to normal detection and the actions run.
+		if self:evaluate(step.goal) then
+			self.history.confirmed = true
+			return "executed"
+		end
+		self.alreadyDone = false
+	end
 	if #step.doIt == 0 or self:support("actions.execute") == "unsupported" then
 		self:emit("notice", step.id, self.tutorial.messages.manualOnly)
 		return "unsupported"
@@ -653,7 +679,7 @@ end
 function Runtime:save()
 	return {
 		format = "tutorlume.tutorial.state", version = 1, tutorialId = self.tutorial.id, tutorialVersion = self.tutorial.version,
-		session = self.session, currentStep = self:currentStepId(), steps = self:stepTable(),
+		session = self.session, currentStep = self:currentStepId(), alreadyDone = self.alreadyDone, steps = self:stepTable(),
 	}
 end
 
@@ -672,7 +698,7 @@ function Runtime:restore(state)
 		loaded[i] = (v == "completed" or v == "skipped" or v == "waiting_for_detection") and v or "pending"
 	end
 	local current = self:indexOf(state.currentStep or "")
-	self.queue, self.outbox, self.pending = {}, {}, 0
+	self.queue, self.outbox, self.pending, self.alreadyDone = {}, {}, 0, false
 	self.states = loaded
 	if state.session == "completed" then
 		self.session = "completed"
@@ -688,14 +714,21 @@ function Runtime:restore(state)
 		return true
 	end
 	self.session = "running"
-	self:enter(current) -- the goal is re-checked against the real editor, never trusted from disk
+	-- The goal is re-checked against the real editor, never trusted from disk. The learner already saw this step, so a goal
+	-- that holds now completes it; a step that was waiting as already done keeps waiting for step.confirm.
+	self:enter(current, false)
+	if state.alreadyDone == true and self.session == "running" and self.current == current and not self.manualFallback
+		and self.tutorial.onAlreadyDone ~= "advance" and self.tutorial.steps[current].goal then
+		self.alreadyDone = true
+		self:emit("notice", self.tutorial.steps[current].id, self.tutorial.messages.alreadyDone)
+	end
 	return true
 end
 
 function Runtime:snapshot()
 	return {
 		session = self.session, step = self:currentStepId(), stepState = self:currentStepState(),
-		manualFallback = self.manualFallback, awaitingConfirmation = self.pending > 0, steps = self:stepTable(),
+		manualFallback = self.manualFallback, alreadyDone = self.alreadyDone, awaitingConfirmation = self.pending > 0, steps = self:stepTable(),
 	}
 end
 

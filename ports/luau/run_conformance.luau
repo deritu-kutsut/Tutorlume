@@ -81,19 +81,23 @@ for _, file in files do
 				same("outcome", outcome)
 				same("manualFallback", snap.manualFallback)
 				same("awaitingConfirmation", snap.awaitingConfirmation)
+				same("alreadyDone", snap.alreadyDone)
 				for id, state in expect.steps or {} do
 					if snap.steps[id] ~= state then fail(where .. ": step '" .. id .. "' expected " .. state .. " but was " .. tostring(snap.steps[id])) end
 				end
 				for _, code in expect.diagnostics or {} do
 					if not runtime.diag.has(code) then fail(where .. ": missing diagnostic " .. code) end
 				end
-				-- stepText / hint: the text of the last such command of this operation; "" when none was emitted.
-				local stepText, hint = "", ""
+				-- stepText / hint / notice: the text of the last such command of this operation; "" when none was emitted.
+				local stepText, hint, notice = "", "", ""
 				for _, c in commands do
-					if c.kind == "step_shown" then stepText = c.text elseif c.kind == "hint" then hint = c.text end
+					if c.kind == "step_shown" then stepText = c.text
+					elseif c.kind == "hint" then hint = c.text
+					elseif c.kind == "notice" then notice = c.text end
 				end
 				same("stepText", stepText)
 				same("hint", hint)
+				same("notice", notice)
 				if expect.commands then
 					local at = 1
 					for _, c in commands do

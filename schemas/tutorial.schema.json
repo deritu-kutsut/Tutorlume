@@ -30,6 +30,14 @@
     "version": {
       "type": "string"
     },
+    "onAlreadyDone": {
+      "description": "What a step does when its goal already holds the moment it is shown (the project, or an earlier tutorial, already did it). confirm: show it with the alreadyDone notice and wait for Confirm step. advance: complete it at once without showing it (cores before 0.2).",
+      "enum": [
+        "confirm",
+        "advance"
+      ],
+      "default": "confirm"
+    },
     "steps": {
       "type": "array",
       "minItems": 1,

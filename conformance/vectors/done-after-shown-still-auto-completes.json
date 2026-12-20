@@ -1,0 +1,134 @@
+{
+  "name": "done-after-shown-still-auto-completes",
+  "description": "Goals that become true after the step was shown complete it at once: a learner action, Do it for me, and an event that arrived early for the next step (property-changed reads only events seen by the step).",
+  "tutorial": {
+    "schemaVersion": "1.0",
+    "id": "after",
+    "title": "After",
+    "steps": [
+      {
+        "id": "make",
+        "title": "Make a crate",
+        "goal": {
+          "type": "object-exists",
+          "object": {
+            "name": "Crate"
+          }
+        }
+      },
+      {
+        "id": "light",
+        "title": "Give it a light",
+        "goal": {
+          "type": "component-exists",
+          "object": {
+            "name": "Crate"
+          },
+          "component": "Light"
+        },
+        "doIt": [
+          {
+            "action": "editor.add_component",
+            "args": {
+              "object": {
+                "name": "Crate"
+              },
+              "component": "Light"
+            }
+          }
+        ]
+      },
+      {
+        "id": "body",
+        "title": "Add a body",
+        "goal": {
+          "type": "component-exists",
+          "object": {
+            "name": "Crate"
+          },
+          "component": "Rigidbody"
+        }
+      },
+      {
+        "id": "tune",
+        "title": "Tune the mass",
+        "goal": {
+          "type": "property-changed",
+          "object": {
+            "name": "Crate"
+          },
+          "property": "mass"
+        }
+      },
+      {
+        "id": "end",
+        "title": "Done",
+        "goal": {
+          "type": "manual"
+        }
+      }
+    ]
+  },
+  "sim": {
+    "objects": []
+  },
+  "steps": [
+    {
+      "op": "start",
+      "expect": {
+        "step": "make",
+        "alreadyDone": false,
+        "notice": ""
+      }
+    },
+    {
+      "op": "sim.create",
+      "name": "Crate",
+      "expect": {
+        "step": "light",
+        "alreadyDone": false,
+        "notice": "",
+        "steps": {
+          "make": "completed"
+        }
+      }
+    },
+    {
+      "op": "do_it",
+      "expect": {
+        "outcome": "executed",
+        "step": "body",
+        "alreadyDone": false,
+        "steps": {
+          "light": "completed"
+        }
+      }
+    },
+    {
+      "op": "sim.add_component",
+      "name": "Crate",
+      "component": "Rigidbody",
+      "hold": true
+    },
+    {
+      "op": "sim.set_property",
+      "name": "Crate",
+      "component": "Rigidbody",
+      "property": "mass",
+      "value": 3,
+      "hold": true
+    },
+    {
+      "op": "flush",
+      "expect": {
+        "step": "end",
+        "alreadyDone": false,
+        "notice": "",
+        "steps": {
+          "body": "completed",
+          "tune": "completed"
+        }
+      }
+    }
+  ]
+}

@@ -3,7 +3,7 @@ extends RefCounted
 ## Tutorlume - GDScript port of the core: catalog and loader. Same behaviour as the C++ core: it must pass
 ## every vector in conformance/vectors. Documents are Dictionaries (JSON.parse_string).
 
-const VERSION := "0.1.0"
+const VERSION := "0.2.0"
 const SCHEMA_VERSION := "1.0"
 const CATALOG := {
 	"editor.open_panel": {"risk": 0, "args": ["panel"]},
@@ -20,7 +20,7 @@ const CAPABILITIES := ["selection.read", "objects.inspect", "ui.highlight", "act
 	"events.subscribe", "ui.blocking", "timeline.inspect"]
 const LEVELS := ["beginner", "intermediate", "advanced"]
 const STEP_KEYS := ["id", "title", "description", "hint", "highlight", "requires", "goal", "show", "doIt", "next", "levels"]
-const MESSAGE_KEYS := ["manualFallback", "manualOnly", "actionCancelled", "actionFailed", "endlessLoop"]
+const MESSAGE_KEYS := ["manualFallback", "manualOnly", "actionCancelled", "actionFailed", "endlessLoop", "alreadyDone"]
 
 
 class Diagnostics extends RefCounted:
@@ -282,13 +282,14 @@ static func load_tutorial(doc: Variant) -> Dictionary:
 	if typeof(doc) != TYPE_DICTIONARY:
 		diag.error("definition.wrong_type", "", "the tutorial document must be an object")
 		return failed
-	_check_keys(diag, doc, "", ["$schema", "schemaVersion", "id", "title", "description", "version", "steps"])
+	_check_keys(diag, doc, "", ["$schema", "schemaVersion", "id", "title", "description", "version", "onAlreadyDone", "steps"])
 	var t := {"steps": [], "messages": {
 		"manualFallback": "This editor cannot verify this step automatically. Confirm it when you are done.",
 		"manualOnly": "This step has to be done by hand.",
 		"actionCancelled": "Automatic action cancelled.",
 		"actionFailed": "The automatic action failed:",
 		"endlessLoop": "The tutorial was stopped because it never ends.",
+		"alreadyDone": "Already done in your project. Read this step, then press Confirm step to continue.",
 	}}
 	t.schemaVersion = _string(diag, doc, "schemaVersion", "", true)
 	if t.schemaVersion != "" and t.schemaVersion != SCHEMA_VERSION:
@@ -299,6 +300,15 @@ static func load_tutorial(doc: Variant) -> Dictionary:
 	t.title = _string(diag, doc, "title", "", true)
 	t.description = _string(diag, doc, "description", "", false)
 	t.version = _string(diag, doc, "version", "", false)
+	# What a step does when its goal already holds the moment it is shown: "confirm" (default) or "advance".
+	t.onAlreadyDone = "confirm"
+	if doc.has("onAlreadyDone"):
+		var on_done := _string(diag, doc, "onAlreadyDone", "", false)
+		if typeof(doc.onAlreadyDone) == TYPE_STRING:
+			if on_done == "confirm" or on_done == "advance":
+				t.onAlreadyDone = on_done
+			else:
+				diag.error("definition.invalid_value", "/onAlreadyDone", "'onAlreadyDone' must be confirm or advance")
 	var steps: Variant = doc.get("steps")
 	if typeof(steps) != TYPE_ARRAY or steps.is_empty():
 		diag.error("definition.missing_property", "/steps", "'steps' must be a non-empty array")

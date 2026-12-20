@@ -56,6 +56,10 @@ local _, d = Core.load({ schemaVersion = "1.0", id = "x", title = "X", steps = {
 local codes = {}
 for _, item in d.items do codes[item.code] = true end
 check(codes["definition.unknown_level"], "unknown level rejected")
+local _, d2 = Core.load({ schemaVersion = "1.0", id = "x", title = "X", onAlreadyDone = "later", steps = { { id = "a", title = "A" } } })
+check(d2.has("definition.invalid_value"), "unknown onAlreadyDone rejected")
+local advance = Core.load({ schemaVersion = "1.0", id = "x", title = "X", onAlreadyDone = "advance", steps = { { id = "a", title = "A" } } })
+check(advance ~= nil and advance.onAlreadyDone == "advance", "onAlreadyDone advance accepted")
 
 -- Localization.
 -- The test-only pseudo-locale (en-XA) fixture: English marked with a "[XA] " prefix.
@@ -66,6 +70,7 @@ check(rt2:localize(xa), "localize applies")
 check(first.title == "[XA] Create your first object and add a component", "title localized")
 check(first.steps[1].title == "[XA] Create an object named Player" and first.steps[1].id == "create-object", "step localized, id intact")
 check(first.messages.manualOnly == "[XA] This step has to be done by hand.", "messages localized")
+check(first.messages.alreadyDone == "[XA] Already done in your project. Read this step, then press Confirm step to continue.", "already-done notice localized")
 rt2:start()
 local texts = {}
 for _, c in rt2:tick() do if c.kind == "step_shown" then table.insert(texts, c.text) end end
